@@ -77,7 +77,7 @@
         <button data-act="open-modal" data-arg="login" class="FunkinButton" style="padding:7px 12px; font-size:12px; border-radius:8px">Sign in</button>
         <button data-act="open-modal" data-arg="register" class="FunkinButton white" style="padding:7px 12px; font-size:12px; border-radius:8px">Register</button>
       </div>
-      <button type="button" data-act="toggle-mobile-nav" id="mobile-nav-toggle" aria-label="Open menu" aria-controls="mobile-nav" aria-expanded="false" class="FunkinButton" style="width:38px; height:38px; padding:0; display:flex; align-items:center; justify-content:center; border-radius:8px">
+      <button type="button" data-act="toggle-mobile-nav" id="mobile-nav-toggle" aria-label="Open menu" aria-controls="mobile-nav" aria-expanded="false" class="FunkinButton" style="width:38px; height:38px; padding:0; align-items:center; justify-content:center; border-radius:8px">
         <i class="fa-solid fa-bars" aria-hidden="true"></i>
       </button>
     </div>
@@ -518,7 +518,7 @@
           </div>
         </div>
         <!-- stats row -->
-        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:14px; text-align:center">
+        <div class="lb-stats" style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:14px; text-align:center">
           <div style="background:#0f0f0f; border:1px solid rgba(255,255,255,.06); border-radius:12px; padding:10px">
             <div id="lb-p" style="font-family:'VCR OSD Mono', monospace; font-size:18px; color:#fff">—</div>
             <div style="font-size:9px; letter-spacing:.6px; color:#9aa0b6; font-family:'VCR OSD Mono', monospace">PLAYERS</div>
@@ -538,9 +538,9 @@
         </div>
         <!-- podium -->
         <div id="lb-podium" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:12px">
-          <div class="podium-card-fe" id="lb-pod-2" style="order:1; margin-top:18px"><div class="rank-badge-fe rank-2-fe">2</div><div id="pod2-av" style="width:56px; height:56px; margin:0 auto 6px auto; border-radius:14px; overflow:hidden; background:#0f0f0f; display:flex; align-items:center; justify-content:center">—</div><div id="pod2-name" style="font-family:'VCR OSD Mono', monospace; font-size:12px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">—</div><div id="pod2-meta" style="font-size:11px; color:#9aa0b6">—</div></div>
+          <div class="podium-card-fe silver" id="lb-pod-2" style="order:1; margin-top:18px"><div class="rank-badge-fe rank-2-fe">2</div><div id="pod2-av" style="width:56px; height:56px; margin:0 auto 6px auto; border-radius:14px; overflow:hidden; background:#0f0f0f; display:flex; align-items:center; justify-content:center">—</div><div id="pod2-name" style="font-family:'VCR OSD Mono', monospace; font-size:12px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">—</div><div id="pod2-meta" style="font-size:11px; color:#9aa0b6">—</div><div id="pod2-flag" class="pod-flag"></div><div id="pod2-score" class="pod-score">—</div></div>
           <div class="podium-card-fe gold" id="lb-pod-1" style="order:2"><div class="rank-badge-fe rank-1-fe">1</div><div id="pod1-av" style="width:64px; height:64px; margin:0 auto 6px auto; border-radius:14px; overflow:hidden; background:#0f0f0f; display:flex; align-items:center; justify-content:center; border:2px solid rgba(251,191,36,.4)">👑</div><div id="pod1-name" style="font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">—</div><div id="pod1-meta" style="font-size:11px; color:#9aa0b6">—</div><div id="pod1-flag" style="font-size:18px; margin-top:4px"></div><div id="pod1-score" style="font-family:'VCR OSD Mono', monospace; font-size:12px; color:#fbbf24; margin-top:2px">—</div></div>
-          <div class="podium-card-fe bronze" id="lb-pod-3" style="order:3; margin-top:18px"><div class="rank-badge-fe rank-3-fe">3</div><div id="pod3-av" style="width:56px; height:56px; margin:0 auto 6px auto; border-radius:14px; overflow:hidden; background:#0f0f0f; display:flex; align-items:center; justify-content:center">—</div><div id="pod3-name" style="font-family:'VCR OSD Mono', monospace; font-size:12px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">—</div><div id="pod3-meta" style="font-size:11px; color:#9aa0b6">—</div></div>
+          <div class="podium-card-fe bronze" id="lb-pod-3" style="order:3; margin-top:18px"><div class="rank-badge-fe rank-3-fe">3</div><div id="pod3-av" style="width:56px; height:56px; margin:0 auto 6px auto; border-radius:14px; overflow:hidden; background:#0f0f0f; display:flex; align-items:center; justify-content:center">—</div><div id="pod3-name" style="font-family:'VCR OSD Mono', monospace; font-size:12px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">—</div><div id="pod3-meta" style="font-size:11px; color:#9aa0b6">—</div><div id="pod3-flag" class="pod-flag"></div><div id="pod3-score" class="pod-score">—</div></div>
         </div>
       </div>
     </div>
@@ -568,7 +568,7 @@
           <div id="lb-loading" style="padding:18px; text-align:center; color:#9aa0b6; font-family:'VCR OSD Mono', monospace">Loading leaderboard…</div>
           <div id="lb-empty" class="hidden" style="display:none; justify-content:center; padding:32px; text-align:center; color:#9aa0b6; font-size:13px; font-family:Inter,sans-serif"></div>
           <div style="overflow-x:auto; border-radius:12px; border:1px solid rgba(255,255,255,.06)">
-            <table id="lb-table" class="lb-table w-full hidden" style="min-width:600px">
+            <table id="lb-table" class="lb-table w-full hidden">
               <thead><tr id="lb-thead" style="text-align:left; background:#0f0f0f"></tr></thead>
               <tbody id="lb-body" class="text-sm"></tbody>
             </table>
@@ -691,9 +691,9 @@
         </div>
         <div id="profile-content" style="display:none">
           <!-- banner -->
-          <div id="profile-banner" style="height:220px; background:linear-gradient(135deg,#1e1b4b 0%, #0a0a0a 55%, #4c1d95 100%); background-size:cover; background-position:center; position:relative">
+          <div id="profile-banner" class="is-empty" style="background:linear-gradient(135deg,#1e1b4b 0%, #0a0a0a 55%, #4c1d95 100%); background-size:cover; background-position:center; position:relative">
             <div style="position:absolute; inset:0; background:linear-gradient(to top, rgba(0,0,0,.58), transparent 62%)"></div>
-            <div style="position:absolute; bottom:12px; right:12px; display:flex; gap:6px">
+            <div class="profile-head-actions" style="position:absolute; bottom:12px; right:12px; display:flex; gap:6px">
               <button data-act="copy-profile-link" class="FunkinButton" style="padding:6px 10px; border-radius:999px; font-size:11px; background:rgba(0,0,0,.55); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.14); color:#fff; display:inline-flex; align-items:center; gap:6px"><i class="fa-solid fa-link"></i> Copy link</button>
               <a id="profile-lb-link" href="#/leaderboard" class="FunkinButton white" style="padding:6px 10px; border-radius:999px; font-size:11px; text-decoration:none; display:inline-flex; align-items:center; gap:6px"><i class="fa-solid fa-trophy"></i> Leaderboard</a>
             </div>
@@ -800,7 +800,7 @@
   <!-- FOOTER -->
   <div class="RoundedContents" style="margin-top:14px">
     <div class="Item" style="padding:16px">
-      <div style="display:grid; grid-template-columns:1.6fr 1fr 1fr; gap:16px">
+      <div class="fe-footer-grid" style="display:grid; grid-template-columns:1.6fr 1fr 1fr; gap:16px">
         <div>
           <div style="display:flex; align-items:center; gap:8px">
             <img src="assets/img/icon.png" alt="" width="22" height="22" style="width:22px; height:22px; border-radius:6px">

@@ -138,7 +138,7 @@
     var cached = readCache();
     if (cached) { apply(cached); return; }
 
-    fetch(API, { headers: { 'Accept': 'application/vnd.github+json' } })
+    (window.feFetch || fetch)(API, { headers: { 'Accept': 'application/vnd.github+json' } })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('GitHub ' + r.status)); })
       .then(function (data) {
         var slim = data.map(function (r) {

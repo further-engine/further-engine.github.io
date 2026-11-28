@@ -66,7 +66,7 @@
     var url = bestUrl(p);
     var thumb = p.thumbnail || '';
     // fallback thumb: use modpack.png if empty? we don't have hosted thumb, use placeholder
-    var thumbHtml = thumb ? '<img src="'+esc(thumb)+'" alt="" loading="lazy" data-fb-remove>' : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#6b7280;font-family:\'VCR OSD Mono\',monospace;font-size:11px;flex-direction:column;gap:6px"><i class="fa-solid fa-cubes" style="font-size:28px;opacity:.5"></i>'+esc(p.displayName||p.id)+'</div>';
+    var thumbHtml = thumb ? '<img src="'+esc(thumb)+'" alt="" loading="lazy" data-fb-remove>' : '<div class="modpack-thumb-fallback"><i class="fa-solid fa-cubes"></i><span>'+esc(p.displayName||p.id)+'</span></div>';
     var tags = (p.tags||[]).map(function(t){ return '<span class="tag-fe">'+esc(t)+'</span>'; }).join('');
     var includes = (p.includes||[]).slice(0,8).map(function(m){ return '<span class="includes-pill">'+esc(m)+'</span>'; }).join('');
     if((p.includes||[]).length>8) includes += '<span class="includes-pill">+'+((p.includes||[]).length-8)+' more</span>';
@@ -141,7 +141,7 @@
     }
     if(status){ status.textContent='Loading modpacks…'; status.style.display='block'; }
     if(grid && force) grid.innerHTML='';
-    fetch(RAW_URL, {headers:{'Accept':'application/json'}})
+    (window.feFetch || fetch)(RAW_URL, {headers:{'Accept':'application/json'}})
       .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
       .then(function(d){
         // also try to enrich Further modpack via contentCatalogUrl if present
@@ -150,7 +150,7 @@
         // optional: fetch contentCatalogUrl for the Further pack to show real mod count
         var further = (d.modpacks||[]).find(function(p){ return p.id==='further' && p.contentCatalogUrl; });
         if(further && further.contentCatalogUrl){
-          fetch(further.contentCatalogUrl, {headers:{'Accept':'application/json'}}).then(function(r){ return r.ok? r.json():null; }).then(function(cat){
+          (window.feFetch || fetch)(further.contentCatalogUrl, {headers:{'Accept':'application/json'}}).then(function(r){ return r.ok? r.json():null; }).then(function(cat){
             if(!cat) return;
             // catalog may be array or object with mods
             var count = Array.isArray(cat) ? cat.length : (cat.mods? cat.mods.length : (cat.count||null));
@@ -161,7 +161,7 @@
               // Instead reload with counts injected? We'll just leave as is but add note
               var note = document.createElement('div');
               note.style.cssText='margin-top:8px;font-size:11px;color:#c4b5fd;font-family:Inter,sans-serif';
-              note.textContent='Content catalog: '+count+' mods available — open Catalog to browse.';
+              note.textContent='Content catalog: '+count+(count===1?' mod available':' mods available')+' — open Catalog to browse.';
               var furtherCard = document.querySelector('.modpack-card[data-tier="further"] .modpack-body');
               if(furtherCard) furtherCard.appendChild(note);
             }

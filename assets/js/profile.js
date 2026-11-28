@@ -79,7 +79,7 @@
 
   // ---------------------------------------------------------------- queries
   function restGet(path) {
-    return fetch(sbUrl() + '/rest/v1/' + path, {
+    return (window.feFetch || fetch)(sbUrl() + '/rest/v1/' + path, {
       headers: { 'apikey': sbKey(), 'Accept': 'application/json' }
     });
   }
@@ -103,7 +103,7 @@
   // only a fallback for deployments where the SQL has not been applied yet.
   async function fetchRank(table, orderCol, username, rpcName, userKey) {
     try {
-      const r = await fetch(sbUrl() + '/rest/v1/rpc/' + rpcName, {
+      const r = await (window.feFetch || fetch)(sbUrl() + '/rest/v1/rpc/' + rpcName, {
         method: 'POST',
         headers: { 'apikey': sbKey(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ p_username: username })
@@ -239,9 +239,11 @@
           bannerEl.style.backgroundImage = "url('" + bUrl.replace(/'/g, '%27') + "')";
           bannerEl.style.backgroundSize = 'cover';
           bannerEl.style.backgroundPosition = 'center';
+          bannerEl.classList.remove('is-empty');
         } else {
           bannerEl.style.backgroundImage = '';
-          bannerEl.style.background = 'linear-gradient(135deg,#1e1b4b 0%, #0a0a0a 55%, #4c1d95 100%)';
+          bannerEl.style.background = '';
+          bannerEl.classList.add('is-empty');   // CSS paints the placeholder header
         }
       }
 

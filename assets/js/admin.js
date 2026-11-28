@@ -36,7 +36,7 @@
     }
     var t = token();
     if (!t) return Promise.reject(new Error('not signed in'));
-    return fetch(SB_URL + '/rest/v1/rpc/' + name, {
+    return (window.feFetch || fetch)(SB_URL + '/rest/v1/rpc/' + name, {
       method: 'POST',
       headers: {
         'apikey': SB_KEY,
@@ -93,7 +93,7 @@
     if (!p) return;
     p.innerHTML =
       '<div class="text-center py-12">' +
-        '<i class="fa-solid fa-shield-check text-3xl text-emerald-500/40"></i>' +
+        '<i class="fa-solid fa-shield-halved text-3xl text-emerald-500/40"></i>' +
         '<div class="font-display text-lg mt-3">' + esc(title) + '</div>' +
         '<p class="text-sm text-slate-500 mt-2 max-w-md mx-auto leading-relaxed">' + esc(note || '') + '</p>' +
       '</div>';

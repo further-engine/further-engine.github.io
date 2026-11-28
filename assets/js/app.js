@@ -1976,7 +1976,7 @@
                   ${isMe ? '<span class="text-[10px] font-bold text-violet-300 flex-shrink-0">YOU</span>' : ''}
                   ${badge}
                 </div>
-                <div class="sm:hidden text-[11px] text-slate-400 mt-0.5">
+                <div class="sm:hidden lb-mobile-meta text-[11px] text-slate-400 mt-0.5">
                   <span title="${escapeHtml(p.country || '')}">${flag}</span> · Lv.${p.level || 1} · ${acc}%
                 </div>
               </div>
@@ -2007,7 +2007,7 @@
                   ${usernameLinkHtml(p.username)}
                   ${isMe ? '<span class="text-[10px] font-bold text-violet-300">YOU</span>' : ''}
                 </div>
-                <div class="sm:hidden text-[11px] text-slate-400 mt-0.5">Lv.${p.level || 1}${tier.label ? ' · ' + tier.label : ''}</div>
+                <div class="sm:hidden lb-mobile-meta text-[11px] text-slate-400 mt-0.5">Lv.${p.level || 1}${tier.label ? ' · ' + tier.label : ''}</div>
               </div>
             </div>
           </td>
@@ -2158,11 +2158,26 @@
       return { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}`, 'Accept': 'application/json' };
     }
 
+    // "15:16" means nothing without a clock in the user's head; a self-refreshing
+    // relative label tells them whether what they see is stale.
+    let lbStampAt = 0;
+    let lbStampTimer = null;
+    function lbStampText() {
+      const el = document.getElementById('lb-upd');
+      if (!el || !lbStampAt) return;
+      const secs = Math.max(0, Math.round((Date.now() - lbStampAt) / 1000));
+      el.textContent = secs < 10 ? 'just now'
+        : secs < 60 ? secs + 's ago'
+        : secs < 3600 ? Math.floor(secs / 60) + 'm ago'
+        : Math.floor(secs / 3600) + 'h ago';
+    }
     function lbStamp() {
       const el = document.getElementById('lb-upd');
       if (!el) return;
-      const now = new Date();
-      el.textContent = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+      lbStampAt = Date.now();
+      el.title = 'Updated at ' + new Date().toLocaleTimeString();
+      lbStampText();
+      if (!lbStampTimer) lbStampTimer = setInterval(lbStampText, 10000);
     }
 
     function updateHomePreview(){
@@ -2180,14 +2195,21 @@
       }).join('');
     }
 
+    // Only the newest leaderboard request may render. Switching tabs or pressing
+    // "retry" twice used to leave two requests in flight and the slower one won.
+    let lbSeq = 0;
+    let lbAbort = null;
     async function fetchLB() {
+      const seq = ++lbSeq;
+      if (lbAbort) { try { lbAbort.abort(); } catch (e) {} }
+      lbAbort = new AbortController();
       try {
         if (!allData.length) showLBLoading();
 
         // Explicit columns on purpose: `select=*` would silently publish any
         // column someone adds to the view later (the view is readable by anon).
         const LB_COLUMNS = 'id,username,country,avatar_url,total_score,ultra_points,best_accuracy,songs_played,role,badge,level,created_at';
-        const r = await fetch(`${SB_URL}/rest/v1/global_leaderboard?select=${LB_COLUMNS}`, { headers: lbHeaders() });
+        const r = await feFetch(`${SB_URL}/rest/v1/global_leaderboard?select=${LB_COLUMNS}`, { headers: lbHeaders(), signal: lbAbort.signal });
 
         if (!r.ok) {
           const errorText = await r.text().catch(function () { return ''; });
@@ -2199,6 +2221,7 @@
         }
 
         const data = await r.json();
+        if (seq !== lbSeq) return;             // superseded — drop this result
         allData = lbAssignRanks(
           (Array.isArray(data) ? data : []).sort(function (a, b) {
             return parseFloat(b.ultra_points || 0) - parseFloat(a.ultra_points || 0);
@@ -2211,6 +2234,7 @@
         loadMyRank();
         try{ if(typeof updateHomePreview==='function') updateHomePreview(); }catch(e){}
       } catch (e) {
+        if (seq !== lbSeq || (e && e.name === 'AbortError')) return;
         console.error('fetchLB error:', e);
         const permission = e.status === 401 || e.status === 403 || /permission denied/i.test(e.body || '');
         showLBError(
@@ -2223,12 +2247,17 @@
       }
     }
 
+    let achSeq = 0;
+    let achAbort = null;
     async function fetchAchievementLB() {
+      const seq = ++achSeq;
+      if (achAbort) { try { achAbort.abort(); } catch (e) {} }
+      achAbort = new AbortController();
       try {
         if (!achData.length) showLBLoading();
 
         const ACH_COLUMNS = 'player_id,username,avatar_url,role,badge,level,achievement_count,last_unlock_at';
-        const r = await fetch(`${SB_URL}/rest/v1/achievement_leaderboard?select=${ACH_COLUMNS}&order=achievement_count.desc&limit=200`, { headers: lbHeaders() });
+        const r = await feFetch(`${SB_URL}/rest/v1/achievement_leaderboard?select=${ACH_COLUMNS}&order=achievement_count.desc&limit=200`, { headers: lbHeaders(), signal: achAbort.signal });
 
         if (!r.ok) {
           const errorText = await r.text().catch(function () { return ''; });
@@ -2240,12 +2269,14 @@
         }
 
         const data = await r.json();
+        if (seq !== achSeq) return;
         achData = lbAssignRanks((Array.isArray(data) ? data : []).filter(function (p) { return p.achievement_count > 0; }));
 
         lbBuildCountryFilter();
         if (currentLBTab === 'achievements') lbRenderAll();
         lbStamp();
       } catch (e) {
+        if (seq !== achSeq || (e && e.name === 'AbortError')) return;
         console.error('fetchAchievementLB error:', e);
         const permission = e.status === 401 || e.status === 403 || /permission denied/i.test(e.body || '');
         showLBError(
@@ -2311,7 +2342,7 @@
     // ===================== HERO STATS =====================
     async function loadHeroStats() {
       try {
-        const r = await fetch(`${SB_URL}/rest/v1/rpc/get_site_stats`, {
+        const r = await feFetch(`${SB_URL}/rest/v1/rpc/get_site_stats`, {
           method: 'POST',
           headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
           body: JSON.stringify({})
@@ -2330,7 +2361,7 @@
       
       // Fallback: use public_profiles view (RLS-safe, no email)
       try {
-        const r = await fetch(`${SB_URL}/rest/v1/public_profiles?select=id`, {
+        const r = await feFetch(`${SB_URL}/rest/v1/public_profiles?select=id`, {
           headers: { 'apikey': SB_KEY, 'Accept': 'application/json', 'Prefer': 'count=exact', 'Range': '0-0' }
         });
 
@@ -2343,6 +2374,65 @@
     }
     
     // ===================== TOKEN HELPERS =====================
+    // ===================== NETWORK =====================
+    // Every request leaves the page through feFetch, so every request has a
+    // deadline and a couple of retries. Before this, one stalled connection
+    // (or a 502 from the edge) left the leaderboard on "Loading…" forever and
+    // the only way out was a full reload.
+    const NET_TIMEOUT_MS = 12000;
+    const NET_RETRIES = 2;
+    function netSleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+    function feFetch(url, opts) {
+      const o = opts || {};
+      const timeout = o.timeout || NET_TIMEOUT_MS;
+      const retries = o.retries === undefined ? NET_RETRIES : o.retries;
+      const external = o.signal || null;
+      const base = Object.assign({}, o);
+      delete base.timeout; delete base.retries;
+
+      function attempt(n) {
+        if (external && external.aborted) {
+          return Promise.reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+        }
+        const ctrl = new AbortController();
+        const timer = setTimeout(function () { ctrl.abort(); }, timeout);
+        if (external) external.addEventListener('abort', function () { ctrl.abort(); }, { once: true });
+        return fetch(url, Object.assign({}, base, { signal: ctrl.signal }))
+          .then(function (res) {
+            clearTimeout(timer);
+            const transient = res.status === 429 || res.status >= 500;
+            if (!transient || n >= retries) return res;
+            const ra = parseInt(res.headers.get('retry-after') || '0', 10);
+            const wait = ra ? Math.min(ra * 1000, 4000) : 350 * Math.pow(2, n);
+            return netSleep(wait).then(function () { return attempt(n + 1); });
+          })
+          .catch(function (err) {
+            clearTimeout(timer);
+            // A caller-side cancel is final: never retry it.
+            if (external && external.aborted) throw err;
+            if (n >= retries) throw err;
+            return netSleep(350 * Math.pow(2, n)).then(function () { return attempt(n + 1); });
+          });
+      }
+      return attempt(0);
+    }
+
+    // Same contract as fetch + res.json(), but non-2xx becomes a thrown Error
+    // carrying .status and .body (the leaderboard error UI reads both).
+    function feJSON(url, opts) {
+      return feFetch(url, opts).then(function (res) {
+        if (res.ok) return res.json();
+        return res.text().catch(function () { return ''; }).then(function (body) {
+          console.error('Request failed:', res.status, body);
+          const err = new Error('Request error ' + res.status);
+          err.status = res.status;
+          err.body = body;
+          throw err;
+        });
+      });
+    }
+
     function isTokenExpired(token) {
       try {
         const payload = JSON.parse(atob(token.split('.')[1]));
@@ -2357,10 +2447,11 @@
       if (!refresh) return null;
       
       try {
-        const r = await fetch(`${SB_URL}/auth/v1/token?grant_type=refresh_token`, {
+        const r = await feFetch(`${SB_URL}/auth/v1/token?grant_type=refresh_token`, {
           method: 'POST',
           headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refresh_token: refresh })
+          body: JSON.stringify({ refresh_token: refresh }),
+          timeout: 10000, retries: 1
         });
         
         const d = await r.json();
@@ -2651,10 +2742,58 @@
     }
     
     // Boot with extra safety
-    window.onload = function() {
-      try { init(); } catch(e) { console.error('Boot failed:', e); }
-    };
+    // `load` can already have fired by the time this file runs (cached page,
+    // bfcache restore, or a slow sibling script). Assigning window.onload then
+    // meant init() never ran and the site sat on the splash screen forever.
+    function boot() {
+      if (boot.done) return;
+      boot.done = true;
+      try { init(); } catch (e) { console.error('Boot failed:', e); }
+    }
+    if (document.readyState === 'complete') boot();
+    else window.addEventListener('load', boot, { once: true });
+    // bfcache restores keep the DOM but drop timers and in-flight requests.
+    window.addEventListener('pageshow', function (e) { if (e.persisted) boot(); });
     
+    // ------------------------------------------------------------ safety net
+    // Errors that escaped a handler used to disappear into the console. Log them
+    // always, and surface at most one neutral toast per 20 s. No stack traces and
+    // no URLs in the toast: a Supabase URL can carry a token.
+    let lastNoticeAt = 0;
+    function globalNotice(msg) {
+      const now = Date.now();
+      if (now - lastNoticeAt < 20000) return;
+      lastNoticeAt = now;
+      try { if (typeof showToast === 'function') showToast(msg, 'error'); } catch (e) {}
+    }
+    window.addEventListener('error', function (ev) {
+      // Failed <img>/<script> loads are handled by the data-fb fallbacks.
+      if (ev && ev.target && ev.target !== window && ev.target.tagName) return;
+      console.error('[Further Engine] Uncaught error:', ev && ev.message);
+    }, true);
+    window.addEventListener('unhandledrejection', function (ev) {
+      const reason = ev && ev.reason;
+      if (reason && reason.name === 'AbortError') { ev.preventDefault(); return; }
+      if (reason && reason.status === 401) { ev.preventDefault(); signOut(); return; }
+      console.error('[Further Engine] Unhandled rejection:', (reason && reason.message) || reason);
+      globalNotice('Something went wrong — please try again.');
+    });
+
+    // Esc closes whatever is on top, top-down. Only the login modal used to
+    // respond, and only to a click on its own backdrop.
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' && e.key !== 'Esc') return;
+      const isOpen = function (id) {
+        const el = document.getElementById(id);
+        return !!(el && !el.classList.contains('hidden'));
+      };
+      const viewer = document.getElementById('player-viewer');
+      if (viewer) { viewer.remove(); document.body.style.overflow = ''; return; }
+      if (isOpen('profile-modal-overlay')) { closeProfileSettings(); return; }
+      if (isOpen('modal-overlay')) { closeModal(); return; }
+      if (isOpen('mobile-nav')) { closeMobileNav(); return; }
+    });
+
     // ---------------------------------------------------------------- exports
     // The single global surface of the site. Feature files (modpacks.js,
     // admin.js, profile.js) extend this same object.
@@ -2664,6 +2803,9 @@
       SB_KEY: SB_KEY,
       FLAGS: FLAGS,
       escapeHtml: escapeHtml,
+      // one network path for the whole site (also mirrored on window.feFetch)
+      feFetch: feFetch,
+      feJSON: feJSON,
       formatUP: formatUP,
       getAvatarUrl: getAvatarUrl,
       getBannerUrl: getBannerUrl,
@@ -2714,6 +2856,7 @@
     });
     // Kept so anything older (bookmarks, console snippets, the in-game client's
     // docs) that pokes at FurtherEngine.* still resolves.
+    window.feFetch = window.feFetch || feFetch;
     window.FurtherEngine = window.FE;
   })();
   
