@@ -114,6 +114,7 @@
   <div class="py-1" style="background:#0a0a0a">
     <div data-act="go" data-arg="online" data-close="menu" class="flex items-center gap-3 px-4 py-2.5 hover:bg-white/5 cursor-pointer text-sm"><i class="fa-solid fa-trophy w-4 text-violet-300"></i><span>Leaderboard</span></div>
     <div data-act="profile-settings" data-close="menu" class="flex items-center gap-3 px-4 py-2.5 hover:bg-white/5 cursor-pointer text-sm"><i class="fa-solid fa-cog w-4 text-violet-300"></i><span>Profile settings</span></div>
+    <div data-act="delete-account" data-close="menu" class="flex items-center gap-3 px-4 py-2.5 hover:bg-white/5 cursor-pointer text-sm" style="color:#fca5a5"><i class="fa-solid fa-trash-can w-4"></i><span>Delete account</span></div>
     <div data-act="sign-out" data-close="menu" class="flex items-center gap-3 px-4 py-2.5 text-red-300 hover:bg-white/5 cursor-pointer text-sm"><i class="fa-solid fa-sign-out-alt w-4"></i><span>Sign out</span></div>
   </div>
 </div>
@@ -204,6 +205,37 @@
             <button data-act="auth-tab" data-arg="login" class="text-xs text-slate-400 hover:text-violet-300" style="font-family:Inter,sans-serif">Back to sign in</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE ACCOUNT MODAL -->
+<div id="delete-modal" class="hidden fixed inset-0 bg-black/70 z-[80] items-center justify-center" style="backdrop-filter:blur(6px)">
+  <div class="w-full max-w-[420px] mx-4 glass border border-white/10 rounded-2xl shadow-2xl" style="background:#0a0a0a">
+    <div class="px-6 py-5">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style="background:rgba(239,68,68,.12); border:1px solid rgba(239,68,68,.25)">
+          <i class="fa-solid fa-triangle-exclamation" style="color:#f87171; font-size:14px"></i>
+        </div>
+        <div>
+          <h3 class="text-lg font-semibold" style="font-family:'VCR OSD Mono', monospace; text-align:left">Delete account</h3>
+          <p class="text-xs text-slate-400 mt-1" style="font-family:Inter,sans-serif; text-align:left">
+            This cannot be undone. Your profile, scores, achievements and uploaded avatar will be erased.
+          </p>
+        </div>
+      </div>
+      <div class="mt-4">
+        <label class="block text-xs font-semibold text-slate-400 tracking-wider mb-1.5" for="del-confirm">
+          TYPE <span id="del-username" style="color:#fca5a5; font-family:'VCR OSD Mono', monospace">your username</span> TO CONFIRM
+        </label>
+        <input id="del-confirm" type="text" autocomplete="off" spellcheck="false"
+               class="clean-input w-full rounded-xl px-4 py-3 text-sm" style="font-family:'VCR OSD Mono', monospace">
+      </div>
+      <div id="del-err" class="text-red-400 text-xs min-h-[16px] mt-2" style="font-family:Inter,sans-serif"></div>
+      <div class="flex gap-2">
+        <button type="button" data-act="close-delete-modal" class="flex-1 FunkinButton" style="padding:11px 0; border-radius:12px; font-size:13px">Cancel</button>
+        <button type="button" id="del-btn" data-act="confirm-delete-account" class="flex-1 font-bold" style="padding:11px 0; border-radius:12px; font-size:13px; background:#ef4444; border:1px solid #ef4444; color:#fff; font-family:'VCR OSD Mono', monospace">DELETE FOREVER</button>
       </div>
     </div>
   </div>

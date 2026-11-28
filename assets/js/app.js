@@ -332,6 +332,14 @@
     
     function closeModal() {
       const overlay = document.getElementById('modal-overlay');
+      // A pending code keeps the dialog open: the account is unusable without it.
+      if (verifyLocked) {
+        const err = document.getElementById('v-err');
+        if (err) err.textContent = 'Enter the code from the e-mail to finish signing up.';
+        const code = document.getElementById('v-code');
+        if (code) code.focus();
+        return;
+      }
       overlay.classList.remove('flex');
       overlay.classList.add('hidden');
       document.body.style.overflow = '';
@@ -614,6 +622,15 @@
     // consumeAuthRedirect below); both end in establishSession().
     let pendingVerifyEmail = '';
 
+    // While a signup is waiting for its code the dialog cannot be dismissed:
+    // closing it would hide the only way to finish the account.
+    const VERIFY_PENDING_KEY = 'peu_pending_verify';
+    let verifyLocked = false;
+
+    function verifyPendingEmail() {
+      return (safeGet(VERIFY_PENDING_KEY) || '').trim();
+    }
+
     // Stores the session and mirrors the profile into local state. Used by
     // password login, code verification and the e-mail link redirect.
     async function establishSession(accessToken, refreshToken, user) {
@@ -657,6 +674,10 @@
 
     function openVerifyStep(email, note) {
       pendingVerifyEmail = String(email || '').trim();
+      if (pendingVerifyEmail) {
+        safeSet(VERIFY_PENDING_KEY, pendingVerifyEmail);
+        verifyLocked = true;
+      }
       const mailEl = document.getElementById('v-email');
       if (mailEl) mailEl.textContent = pendingVerifyEmail || 'your address';
       switchTab('verify');
@@ -697,6 +718,9 @@
         }
         const done = await establishSession(d.access_token, d.refresh_token, d.user || { email: email });
         if (done) {
+          verifyLocked = false;
+          pendingVerifyEmail = '';
+          safeRemove(VERIFY_PENDING_KEY);
           closeModal();
           showToast('E-mail verified — welcome to Further Engine!', 'ok');
         }
@@ -757,9 +781,88 @@
         const ur = await feFetch(`${SB_URL}/auth/v1/user`, { headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + at } });
         const user = await ur.json();
         if (await establishSession(at, rt, user)) {
+          verifyLocked = false;
+          pendingVerifyEmail = '';
+          safeRemove(VERIFY_PENDING_KEY);
           showToast('E-mail verified — welcome to Further Engine!', 'ok');
         }
       } catch (e) { /* expired link: nothing to do */ }
+    }
+
+    // ===================== DELETE ACCOUNT =====================
+    // The RPC does the work server-side (auth user + profile + scores + files),
+    // so a player never needs anything but their own session token.
+    function openDeleteAccount() {
+      closeUserMenu();
+      const box = document.getElementById('delete-modal');
+      if (!box) return;
+      const name = (currentUser && currentUser.username) || safeGet('peu_user') || '';
+      const label = document.getElementById('del-username');
+      if (label) label.textContent = name || 'your username';
+      const input = document.getElementById('del-confirm');
+      if (input) input.value = '';
+      const err = document.getElementById('del-err');
+      if (err) err.textContent = '';
+      box.classList.remove('hidden');
+      box.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+      setTimeout(function () { if (input) input.focus(); }, 80);
+    }
+
+    function closeDeleteAccount() {
+      const box = document.getElementById('delete-modal');
+      if (!box) return;
+      box.classList.add('hidden');
+      box.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    async function deleteMyAccount() {
+      const input = document.getElementById('del-confirm');
+      const errEl = document.getElementById('del-err');
+      const btn = document.getElementById('del-btn');
+      const expected = ((currentUser && currentUser.username) || safeGet('peu_user') || '').trim();
+      const typed = ((input && input.value) || '').trim();
+
+      if (errEl) errEl.textContent = '';
+      if (!expected) {
+        if (errEl) errEl.textContent = 'You need to be signed in.';
+        return;
+      }
+      if (typed.toLowerCase() !== expected.toLowerCase()) {
+        if (errEl) errEl.textContent = 'Type your username exactly to confirm.';
+        return;
+      }
+      const token = getToken();
+      if (!token) {
+        if (errEl) errEl.textContent = 'Session expired — sign in again.';
+        return;
+      }
+
+      const label = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'DELETING...'; }
+      try {
+        const r = await feFetch(`${SB_URL}/rest/v1/rpc/delete_my_account`, {
+          method: 'POST',
+          headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          body: '{}'
+        });
+        if (!r.ok) {
+          const d = await r.json().catch(function () { return {}; });
+          const msg = d.message || d.msg || d.hint || '';
+          if (errEl) errEl.textContent = /admin_account/i.test(msg)
+            ? 'Admin accounts cannot delete themselves. Contact the owner.'
+            : (msg || 'Could not delete the account. Please try again.');
+          return;
+        }
+        closeDeleteAccount();
+        signOut();
+        showToast('Your account and all of its data were deleted.', 'ok');
+      } catch (e) {
+        if (errEl) errEl.textContent = 'Connection error. Please try again.';
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = label || 'DELETE FOREVER'; }
+      }
     }
 
     // ===================== FORGOT PASSWORD =====================
@@ -2906,6 +3009,11 @@
       // Confirmation links land on SITE_URL with the session in the hash; clear
       // it before the router reads location.hash as a page name.
       try { consumeAuthRedirect(); } catch (e) {}
+      // A signup that was interrupted by a reload keeps its gate.
+      const pending = verifyPendingEmail();
+      if (pending && !getToken()) {
+        try { openModal('login'); openVerifyStep(pending, 'Finish verifying your e-mail to use your account.'); } catch (e) {}
+      }
       try { init(); } catch (e) { console.error('Boot failed:', e); }
     }
     if (document.readyState === 'complete') boot();
@@ -2990,6 +3098,9 @@
       doForgot: doForgot,
       doVerifyEmail: doVerifyEmail,
       doResendVerification: doResendVerification,
+      openDeleteAccount: openDeleteAccount,
+      closeDeleteAccount: closeDeleteAccount,
+      deleteMyAccount: deleteMyAccount,
       openVerifyStep: openVerifyStep,
       signOut: signOut,
       // profile editing

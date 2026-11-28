@@ -58,6 +58,9 @@
     'forgot':              () => call('doForgot', []),
     'verify-email':        () => call('doVerifyEmail', []),
     'resend-verification': () => call('doResendVerification', []),
+    'delete-account':      () => call('openDeleteAccount', []),
+    'close-delete-modal':  () => call('closeDeleteAccount', []),
+    'confirm-delete-account': () => call('deleteMyAccount', []),
     'close-modal-outside': (el, e) => {
       // Only the backdrop itself closes the dialog — clicks inside the card
       // bubble up to the overlay and must be ignored.
