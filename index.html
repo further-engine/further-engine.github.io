@@ -574,14 +574,14 @@
 
     <div class="RoundedContents">
       <div class="Item">
-        <div id="lb-country-chips" style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-bottom:10px"></div>
+        <div id="lb-country-chips" data-score-only data-score-display="flex" style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-bottom:10px"></div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; margin-bottom:10px">
-          <select id="lb-country" aria-label="Filter leaderboard by country" data-change="lb-country" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.12); color:#fff; padding:8px 10px; border-radius:10px; font-size:12px; font-family:'VCR OSD Mono', monospace; min-width:160px"><option value="all">🌍 All countries</option></select>
+          <select id="lb-country" data-score-only aria-label="Filter leaderboard by country" data-change="lb-country" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.12); color:#fff; padding:8px 10px; border-radius:10px; font-size:12px; font-family:'VCR OSD Mono', monospace; min-width:160px"><option value="all">🌍 All countries</option></select>
           <select id="lb-sort" aria-label="Sort leaderboard" data-change="lb-sort" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.12); color:#fff; padding:8px 10px; border-radius:10px; font-size:12px; font-family:'VCR OSD Mono', monospace">
             <option value="rank">Sort by Rank</option>
             <option value="level">Level</option>
-            <option value="accuracy">Accuracy</option>
-            <option value="songs">Songs played</option>
+            <option value="acc" data-score-only>Accuracy</option>
+            <option value="songs" data-score-only>Songs played</option>
           </select>
           <div style="position:relative; flex:1; min-width:180px; max-width:260px">
             <input id="lb-search" type="search" aria-label="Search players" data-live="lb-search" placeholder="Search players…" style="width:100%; background:#0f0f0f; border:1px solid rgba(255,255,255,.12); color:#fff; padding:8px 12px 8px 34px; border-radius:10px; font-size:13px; font-family:Inter,sans-serif">

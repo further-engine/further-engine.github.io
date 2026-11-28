@@ -1622,7 +1622,9 @@
         });
       }
 
-      if (lbState.country !== 'all') {
+      // Country only exists on the score board; on achievements the filter is
+      // hidden, and applying it there would empty the table.
+      if (lbState.country !== 'all' && currentLBTab === 'score') {
         data = data.filter(function (p) { return (p.country || 'Other') === lbState.country; });
       }
 
@@ -1763,25 +1765,32 @@
 
     // --- tabs ---------------------------------------------------------------
 
-    function switchLBTab(tab) {
-      currentLBTab = tab;
-      lbState.page = 1;
-
+    // The tabs are .TabButton elements: the visible "selected" state is the
+    // .active class (violet). The old Tailwind toggles below are kept so any
+    // older markup/CSS still behaves, but .active is what people actually see.
+    function lbSetTabVisual(tab) {
       const score = document.getElementById('lb-tab-score');
       const ach = document.getElementById('lb-tab-achievements');
       [[score, tab === 'score'], [ach, tab === 'achievements']].forEach(function (pair) {
         const el = pair[0], on = pair[1];
         if (!el) return;
+        el.classList.toggle('active', on);
         el.classList.toggle('bg-white/10', on);
         el.classList.toggle('text-white', on);
         el.classList.toggle('text-slate-400', !on);
         el.setAttribute('aria-selected', on ? 'true' : 'false');
       });
+    }
+
+    function switchLBTab(tab) {
+      currentLBTab = tab;
+      lbState.page = 1;
+      lbSetTabVisual(tab);
 
       // Accuracy/songs only exist on the score board (hidden *and* disabled,
       // because Safari ignores display:none on <option>).
       document.querySelectorAll('[data-score-only]').forEach(function (el) {
-        el.style.display = tab === 'score' ? '' : 'none';
+        el.style.display = tab === 'score' ? (el.getAttribute('data-score-display') || '') : 'none';
         if ('disabled' in el) el.disabled = tab !== 'score';
       });
       if (tab !== 'score' && (lbState.sort === 'acc' || lbState.sort === 'songs')) {
@@ -1790,6 +1799,7 @@
         if (sortEl) sortEl.value = 'rank';
       }
 
+      if (document.getElementById('lb-country')) lbBuildCountryFilter();
       if (tab === 'score') {
         if (allData.length) { lbRenderAll(); } else { fetchLB(); }
       } else {
@@ -1823,6 +1833,7 @@
     }
 
     function setLBSort(sort) {
+      if (sort === 'accuracy') sort = 'acc';        // old value kept working
       lbState.sort = sort || 'rank';
       lbState.page = 1;
       lbRenderAll();
@@ -1900,16 +1911,7 @@
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
 
-      if (currentLBTab === 'achievements') {
-        const scoreTab = document.getElementById('lb-tab-score');
-        const achTab = document.getElementById('lb-tab-achievements');
-        if (scoreTab && achTab) {
-          scoreTab.classList.remove('bg-white/10', 'text-white');
-          scoreTab.classList.add('text-slate-400');
-          achTab.classList.add('bg-white/10', 'text-white');
-          achTab.classList.remove('text-slate-400');
-        }
-      }
+      lbSetTabVisual(currentLBTab);
     }
 
     // --- country UI ---------------------------------------------------------
@@ -1919,8 +1921,11 @@
       const select = document.getElementById('lb-country');
       if (!select) return;
 
+      // achievement_leaderboard has no country column, so building the list
+      // from the active tab wiped it down to "Other" whenever that tab loaded.
+      const source = (allData && allData.length) ? allData : lbRows();
       const counts = {};
-      lbRows().forEach(function (p) {
+      source.forEach(function (p) {
         const c = p.country || 'Other';
         counts[c] = (counts[c] || 0) + 1;
       });
@@ -1934,7 +1939,7 @@
         return counts[b] - counts[a] || a.localeCompare(b);
       });
 
-      const total = lbRows().length;
+      const total = source.length;
       let html = `<option value="all">🌍 All countries (${total})</option>`;
       names.forEach(function (c) {
         html += `<option value="${escapeHtml(c)}">${FLAGS[c] || '🌍'} ${escapeHtml(c)} (${counts[c]})</option>`;
