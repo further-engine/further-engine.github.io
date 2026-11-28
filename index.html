@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=0.95, maximum-scale=1, user-scalable=yes">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#000000">
 <title>Further Engine — Built for All | Free FNF Engine</title>
@@ -18,10 +18,23 @@
 <meta property="og:description" content="Open-source Psych Engine fork with global leaderboards, cloud saves and builds for Android, Windows, Linux, macOS and iOS.">
 <meta property="og:image" content="assets/img/icon.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="assets/img/icon.png" sizes="any">
-<link rel="apple-touch-icon" href="assets/img/icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://ubhglndbbzidunjgnpqi.supabase.co https://api.github.com https://raw.githubusercontent.com; form-action 'self'; base-uri 'self'">
+<link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="assets/img/icon.png" sizes="256x256" type="image/png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="assets/fonts/vcr.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<!--
+  script-src no longer needs 'unsafe-inline': every inline handler was moved to
+  delegated listeners in assets/js/actions.js, and the last inline <script> moved
+  to sniro.css / app.js. style-src still needs 'unsafe-inline' because the markup
+  (and JS) set style="" attributes. frame-ancestors is intentionally absent — it
+  is ignored in a meta tag and GitHub Pages cannot send headers; use a proxy
+  (Cloudflare) if you need clickjacking protection.
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://ubhglndbbzidunjgnpqi.supabase.co https://api.github.com https://raw.githubusercontent.com; form-action 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; media-src 'self'; manifest-src 'self'; worker-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="stylesheet" href="assets/css/fonts.css">
 <link rel="stylesheet" href="assets/css/app.css">
 <link rel="stylesheet" href="assets/css/icons.css">
 <link rel="stylesheet" href="assets/css/sniro.css">
@@ -61,10 +74,10 @@
 
     <div id="BarProfile" style="margin-left:auto; display:flex; align-items:center; gap:8px">
       <div id="nav-auth-area" class="flex items-center gap-2">
-        <button onclick="openModal('login')" class="FunkinButton" style="padding:7px 12px; font-size:12px; border-radius:8px">Sign in</button>
-        <button onclick="openModal('register')" class="FunkinButton white" style="padding:7px 12px; font-size:12px; border-radius:8px">Register</button>
+        <button data-act="open-modal" data-arg="login" class="FunkinButton" style="padding:7px 12px; font-size:12px; border-radius:8px">Sign in</button>
+        <button data-act="open-modal" data-arg="register" class="FunkinButton white" style="padding:7px 12px; font-size:12px; border-radius:8px">Register</button>
       </div>
-      <button onclick="toggleMobileNav()" id="mobile-nav-toggle" aria-label="Open menu" aria-controls="mobile-nav" aria-expanded="false" class="FunkinButton" style="width:38px; height:38px; padding:0; display:flex; align-items:center; justify-content:center; border-radius:8px">
+      <button type="button" data-act="toggle-mobile-nav" id="mobile-nav-toggle" aria-label="Open menu" aria-controls="mobile-nav" aria-expanded="false" class="FunkinButton" style="width:38px; height:38px; padding:0; display:flex; align-items:center; justify-content:center; border-radius:8px">
         <i class="fa-solid fa-bars" aria-hidden="true"></i>
       </button>
     </div>
@@ -74,13 +87,13 @@
 <!-- MOBILE NAV (hidden overlay, JS toggles) -->
 <div id="mobile-nav" class="hidden fixed inset-0 z-[60] bg-[#000000] md:hidden pt-[56px]" style="background:rgba(14,13,14,.98); backdrop-filter:blur(10px); border-top:1px solid rgba(255,255,255,.06)">
   <div class="px-4 py-3 flex flex-col" style="max-width:800px; margin:0 auto">
-    <a href="#/" data-nav="home" onclick="closeMobileNav()" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-home w-5 text-violet-300"></i> HOME</a>
-    <a href="#/download" data-nav="download" onclick="closeMobileNav()" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-download w-5 text-violet-300"></i> DOWNLOAD</a>
-    <a href="#/modpacks" data-nav="modpacks" onclick="closeMobileNav()" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-cubes w-5 text-violet-300"></i> MODPACKS</a>
-    <a href="#/leaderboard" data-nav="online" onclick="closeMobileNav()" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-trophy w-5 text-violet-300"></i> LEADERBOARD</a>
-    <a href="#/faq" data-nav="faq" onclick="closeMobileNav()" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-circle-question w-5 text-violet-300"></i> FAQ</a>
-    <a href="#/credits" data-nav="credits" onclick="closeMobileNav()" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-users w-5 text-violet-300"></i> CREDITS</a>
-    <a href="#/admin" id="nav-admin-mobile" data-nav="admin" onclick="closeMobileNav()" class="py-3 px-2 text-[15px] hidden items-center gap-3" style="font-family:'VCR OSD Mono', monospace; color:#c4b5fd; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-shield-halved w-5"></i> ADMIN</a>
+    <a href="#/" data-nav="home" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-home w-5 text-violet-300"></i> HOME</a>
+    <a href="#/download" data-nav="download" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-download w-5 text-violet-300"></i> DOWNLOAD</a>
+    <a href="#/modpacks" data-nav="modpacks" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-cubes w-5 text-violet-300"></i> MODPACKS</a>
+    <a href="#/leaderboard" data-nav="online" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-trophy w-5 text-violet-300"></i> LEADERBOARD</a>
+    <a href="#/faq" data-nav="faq" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-circle-question w-5 text-violet-300"></i> FAQ</a>
+    <a href="#/credits" data-nav="credits" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-users w-5 text-violet-300"></i> CREDITS</a>
+    <a href="#/admin" id="nav-admin-mobile" data-nav="admin" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] hidden items-center gap-3" style="font-family:'VCR OSD Mono', monospace; color:#c4b5fd; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-shield-halved w-5"></i> ADMIN</a>
     <div class="my-2 border-t border-white/10"></div>
     <div id="mobile-auth-area" class="flex flex-col gap-2 px-1"></div>
   </div>
@@ -99,19 +112,19 @@
     </div>
   </div>
   <div class="py-1" style="background:#0a0a0a">
-    <div onclick="showPage('online'); closeUserMenu()" class="flex items-center gap-3 px-4 py-2.5 hover:bg-white/5 cursor-pointer text-sm"><i class="fa-solid fa-trophy w-4 text-violet-300"></i><span>Leaderboard</span></div>
-    <div onclick="openProfileSettings(); closeUserMenu()" class="flex items-center gap-3 px-4 py-2.5 hover:bg-white/5 cursor-pointer text-sm"><i class="fa-solid fa-cog w-4 text-violet-300"></i><span>Profile settings</span></div>
-    <div onclick="signOut(); closeUserMenu()" class="flex items-center gap-3 px-4 py-2.5 text-red-300 hover:bg-white/5 cursor-pointer text-sm"><i class="fa-solid fa-sign-out-alt w-4"></i><span>Sign out</span></div>
+    <div data-act="go" data-arg="online" data-close="menu" class="flex items-center gap-3 px-4 py-2.5 hover:bg-white/5 cursor-pointer text-sm"><i class="fa-solid fa-trophy w-4 text-violet-300"></i><span>Leaderboard</span></div>
+    <div data-act="profile-settings" data-close="menu" class="flex items-center gap-3 px-4 py-2.5 hover:bg-white/5 cursor-pointer text-sm"><i class="fa-solid fa-cog w-4 text-violet-300"></i><span>Profile settings</span></div>
+    <div data-act="sign-out" data-close="menu" class="flex items-center gap-3 px-4 py-2.5 text-red-300 hover:bg-white/5 cursor-pointer text-sm"><i class="fa-solid fa-sign-out-alt w-4"></i><span>Sign out</span></div>
   </div>
 </div>
 
 <!-- AUTH MODAL -->
-<div id="modal-overlay" onclick="closeModalOutside(event)" class="hidden fixed inset-0 bg-black/70 z-[80] flex items-center justify-center" style="backdrop-filter:blur(6px)">
-  <div onclick="event.stopImmediatePropagation()" class="w-full max-w-[380px] mx-4 glass border border-white/10 rounded-2xl shadow-2xl" style="background:#0a0a0a">
+<div id="modal-overlay" data-act="close-modal-outside" class="hidden fixed inset-0 bg-black/70 z-[80] flex items-center justify-center" style="backdrop-filter:blur(6px)">
+  <div data-modal-box class="w-full max-w-[380px] mx-4 glass border border-white/10 rounded-2xl shadow-2xl" style="background:#0a0a0a">
     <div class="px-6 pt-6 pb-5">
       <div class="flex rounded-xl p-1 bg-[#0f0f0f] mb-6 border border-white/10">
-        <button onclick="switchTab('login')" id="mtab-login" class="flex-1 py-2.5 px-4 text-sm font-semibold transition-all rounded-lg bg-white/10 text-white" style="font-family:'VCR OSD Mono', monospace">Sign in</button>
-        <button onclick="switchTab('register')" id="mtab-reg" class="flex-1 py-2.5 px-4 text-sm font-semibold transition-all text-slate-400 rounded-lg" style="font-family:'VCR OSD Mono', monospace">Register</button>
+        <button data-act="auth-tab" data-arg="login" id="mtab-login" class="flex-1 py-2.5 px-4 text-sm font-semibold transition-all rounded-lg bg-white/10 text-white" style="font-family:'VCR OSD Mono', monospace">Sign in</button>
+        <button data-act="auth-tab" data-arg="register" id="mtab-reg" class="flex-1 py-2.5 px-4 text-sm font-semibold transition-all text-slate-400 rounded-lg" style="font-family:'VCR OSD Mono', monospace">Register</button>
       </div>
       <div id="mform-login">
         <div class="mb-1">
@@ -121,17 +134,17 @@
         <div class="space-y-4 mt-5">
           <div>
             <label class="block text-xs font-semibold text-slate-400 tracking-wider mb-1.5">EMAIL</label>
-            <input id="l-user" type="email" placeholder="you@example.com" autocomplete="email" class="clean-input w-full rounded-xl px-4 py-3 text-sm">
+            <input id="l-user" type="email" placeholder="you@example.com" autocomplete="username" inputmode="email" required class="clean-input w-full rounded-xl px-4 py-3 text-sm">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-400 tracking-wider mb-1.5">PASSWORD</label>
-            <input id="l-pass" type="password" placeholder="••••••••" class="clean-input w-full rounded-xl px-4 py-3 text-sm">
+            <input id="l-pass" type="password" placeholder="••••••••" autocomplete="current-password" required class="clean-input w-full rounded-xl px-4 py-3 text-sm">
           </div>
         </div>
         <div class="mt-3">
           <div id="l-err" class="text-red-400 text-xs min-h-[16px] mb-2" style="font-family:Inter,sans-serif"></div>
-          <button onclick="doLogin()" id="l-btn" class="w-full bg-white text-[#000000] font-bold py-3 rounded-xl text-sm" style="font-family:'VCR OSD Mono', monospace">SIGN IN</button>
-          <button onclick="doForgot()" class="text-xs w-full text-center mt-3 text-slate-400 hover:text-violet-300" style="font-family:Inter,sans-serif">Forgot password?</button>
+          <button data-act="login" id="l-btn" class="w-full bg-white text-[#000000] font-bold py-3 rounded-xl text-sm" style="font-family:'VCR OSD Mono', monospace">SIGN IN</button>
+          <button data-act="forgot" class="text-xs w-full text-center mt-3 text-slate-400 hover:text-violet-300" style="font-family:Inter,sans-serif">Forgot password?</button>
         </div>
       </div>
       <div id="mform-reg" class="hidden">
@@ -146,12 +159,12 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-400 tracking-wider mb-1.5">EMAIL</label>
-            <input id="r-email" type="email" placeholder="you@email.com" class="clean-input w-full rounded-xl px-4 py-3 text-sm">
+            <input id="r-email" type="email" placeholder="you@email.com" autocomplete="email" inputmode="email" required class="clean-input w-full rounded-xl px-4 py-3 text-sm">
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-400 tracking-wider mb-1.5">PASSWORD</label>
-              <input id="r-pass" type="password" placeholder="••••••••" class="clean-input w-full rounded-xl px-4 py-3 text-sm">
+              <input id="r-pass" type="password" placeholder="••••••••" autocomplete="new-password" minlength="8" required class="clean-input w-full rounded-xl px-4 py-3 text-sm">
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-400 tracking-wider mb-1.5">COUNTRY</label>
@@ -162,7 +175,7 @@
         <div class="mt-2">
           <div id="r-err" class="text-red-400 text-xs min-h-[16px]" style="font-family:Inter,sans-serif"></div>
           <div id="r-ok" class="text-emerald-400 text-xs min-h-[16px] mb-1" style="font-family:Inter,sans-serif"></div>
-          <button onclick="doRegister()" id="r-btn" class="w-full bg-white text-[#000000] font-bold py-3 rounded-xl text-sm" style="font-family:'VCR OSD Mono', monospace">CREATE ACCOUNT</button>
+          <button data-act="register" id="r-btn" class="w-full bg-white text-[#000000] font-bold py-3 rounded-xl text-sm" style="font-family:'VCR OSD Mono', monospace">CREATE ACCOUNT</button>
         </div>
       </div>
     </div>
@@ -170,25 +183,25 @@
 </div>
 
 <!-- PROFILE SETTINGS MODAL -->
-<div id="profile-modal-overlay" onclick="closeProfileOutside(event)" class="hidden fixed inset-0 bg-black/70 z-[80] flex items-center justify-center" style="backdrop-filter:blur(6px)">
-  <div onclick="event.stopImmediatePropagation()" class="w-full max-w-lg mx-4 glass border border-white/10 rounded-2xl overflow-hidden max-h-[92vh] overflow-y-auto" style="background:#0a0a0a">
+<div id="profile-modal-overlay" data-act="close-profile-outside" class="hidden fixed inset-0 bg-black/70 z-[80] flex items-center justify-center" style="backdrop-filter:blur(6px)">
+  <div data-modal-box class="w-full max-w-lg mx-4 glass border border-white/10 rounded-2xl overflow-hidden max-h-[92vh] overflow-y-auto" style="background:#0a0a0a">
     <div class="px-6 py-5">
       <div class="flex justify-between items-center mb-5">
         <div>
           <h3 class="text-xl font-semibold" style="font-family:'VCR OSD Mono', monospace; text-align:left">Profile Settings</h3>
           <p class="text-xs text-slate-400" style="font-family:Inter,sans-serif; text-align:left">Manage your public profile</p>
         </div>
-        <button onclick="closeProfileSettings()" class="text-2xl leading-none text-slate-400 hover:text-white">×</button>
+        <button type="button" data-act="close-profile-settings" aria-label="Close profile settings" class="text-2xl leading-none text-slate-400 hover:text-white">×</button>
       </div>
       <div class="flex items-start gap-5">
         <div>
-          <div onclick="document.getElementById('avatar-file-input').click()" class="w-[82px] h-[82px] rounded-[22px] border border-white/10 overflow-hidden cursor-pointer bg-[#0f0f0f] flex items-center justify-center relative" id="ps-av-preview">
+          <div data-act="pick-file" data-arg="avatar-file-input" class="w-[82px] h-[82px] rounded-[22px] border border-white/10 overflow-hidden cursor-pointer bg-[#0f0f0f] flex items-center justify-center relative" id="ps-av-preview">
             <span id="ps-av-initials" class="text-3xl font-bold text-violet-300" style="font-family:'VCR OSD Mono', monospace"></span>
             <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-all"><i class="fa-solid fa-camera text-white text-xl"></i></div>
           </div>
           <div class="flex gap-1 mt-3">
-            <button onclick="document.getElementById('avatar-file-input').click()" class="text-xs px-3 py-1.5 border border-white/10 rounded-xl hover:bg-white/5 flex-1" style="font-family:'VCR OSD Mono', monospace">Upload</button>
-            <button onclick="removeAvatar()" id="ps-remove-av-btn" class="text-xs px-3 py-1.5 border border-red-900/30 text-red-400 hover:bg-red-900/10 rounded-xl hidden flex-1" style="font-family:'VCR OSD Mono', monospace">Remove</button>
+            <button data-act="pick-file" data-arg="avatar-file-input" class="text-xs px-3 py-1.5 border border-white/10 rounded-xl hover:bg-white/5 flex-1" style="font-family:'VCR OSD Mono', monospace">Upload</button>
+            <button data-act="remove-avatar" id="ps-remove-av-btn" class="text-xs px-3 py-1.5 border border-red-900/30 text-red-400 hover:bg-red-900/10 rounded-xl hidden flex-1" style="font-family:'VCR OSD Mono', monospace">Remove</button>
           </div>
         </div>
         <div class="flex-1 pt-1">
@@ -198,13 +211,13 @@
           <div id="av-upload-msg" class="text-xs mt-1.5" style="font-family:Inter,sans-serif"></div>
         </div>
       </div>
-      <input type="file" id="avatar-file-input" accept="image/png,image/jpeg,image/gif,image/webp" class="hidden" onchange="handleAvatarFile(event)">
-      <input type="file" id="banner-file-input" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleBannerFile(event)">
+      <input type="file" id="avatar-file-input" aria-label="Upload profile picture" accept="image/png,image/jpeg,image/gif,image/webp" class="hidden" data-change="avatar-file">
+      <input type="file" id="banner-file-input" aria-label="Upload profile banner" accept="image/png,image/jpeg,image/webp" class="hidden" data-change="banner-file">
       <div class="mt-6">
         <label class="text-xs font-semibold text-slate-400 tracking-wider mb-1.5 block">USERNAME</label>
         <div class="flex gap-2">
-          <input id="ps-username" type="text" maxlength="20" placeholder="username" class="clean-input flex-1 rounded-xl px-4 py-2.5 text-sm" oninput="onUsernameInput()">
-          <button onclick="checkUsernameAvail()" class="px-4 flex-shrink-0 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center text-sm"><i class="fa-solid fa-magnifying-glass"></i></button>
+          <input id="ps-username" type="text" maxlength="20" placeholder="username" class="clean-input flex-1 rounded-xl px-4 py-2.5 text-sm" data-input="username">
+          <button type="button" data-act="check-username" aria-label="Check username availability" class="px-4 flex-shrink-0 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center text-sm"><i class="fa-solid fa-magnifying-glass"></i></button>
         </div>
         <div id="ps-username-hint" class="text-xs text-slate-400 mt-1.5" style="font-family:Inter,sans-serif">Min 4 characters — letters, numbers, underscores only</div>
       </div>
@@ -214,7 +227,7 @@
       </div>
       <div class="mt-6">
         <label class="text-xs font-semibold text-slate-400 tracking-wider mb-1.5 block">PROFILE BANNER</label>
-        <div onclick="document.getElementById('banner-file-input').click()" class="relative w-full h-[92px] rounded-xl border border-white/10 bg-[#0f0f0f] overflow-hidden cursor-pointer group flex items-center justify-center" id="ps-banner-preview">
+        <div data-act="pick-file" data-arg="banner-file-input" class="relative w-full h-[92px] rounded-xl border border-white/10 bg-[#0f0f0f] overflow-hidden cursor-pointer group flex items-center justify-center" id="ps-banner-preview">
           <div class="absolute inset-0 bg-gradient-to-b from-black/10 to-black/30"></div>
           <div id="ps-banner-content" class="relative z-10 text-center">
             <i class="fa-solid fa-image text-slate-400 text-xl mb-1"></i>
@@ -223,8 +236,8 @@
           <div class="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all"><div class="text-xs font-semibold px-3 py-1 bg-white/90 text-black rounded-xl" style="font-family:'VCR OSD Mono', monospace">Change Banner</div></div>
         </div>
         <div class="flex gap-2 mt-2">
-          <button onclick="document.getElementById('banner-file-input').click()" class="text-xs flex-1 px-3 py-1.5 border border-white/10 rounded-xl hover:bg-white/5 flex items-center justify-center gap-1" style="font-family:'VCR OSD Mono', monospace"><i class="fa-solid fa-upload text-xs"></i> Upload Banner</button>
-          <button onclick="removeBanner()" id="ps-remove-banner-btn" class="text-xs flex-1 px-3 py-1.5 border border-red-900/30 text-red-400 hover:bg-red-900/10 rounded-xl hidden" style="font-family:'VCR OSD Mono', monospace">Remove</button>
+          <button data-act="pick-file" data-arg="banner-file-input" class="text-xs flex-1 px-3 py-1.5 border border-white/10 rounded-xl hover:bg-white/5 flex items-center justify-center gap-1" style="font-family:'VCR OSD Mono', monospace"><i class="fa-solid fa-upload text-xs"></i> Upload Banner</button>
+          <button data-act="remove-banner" id="ps-remove-banner-btn" class="text-xs flex-1 px-3 py-1.5 border border-red-900/30 text-red-400 hover:bg-red-900/10 rounded-xl hidden" style="font-family:'VCR OSD Mono', monospace">Remove</button>
         </div>
         <div id="banner-upload-msg" class="text-xs mt-1.5" style="font-family:Inter,sans-serif"></div>
         <div class="mt-4">
@@ -245,7 +258,7 @@
         </div>
       </div>
       <div class="mt-7">
-        <button onclick="saveProfile()" id="ps-save-btn" class="w-full py-3 bg-white text-[#000000] font-extrabold text-sm rounded-xl" style="font-family:'VCR OSD Mono', monospace">SAVE CHANGES</button>
+        <button data-act="save-profile" id="ps-save-btn" class="w-full py-3 bg-white text-[#000000] font-extrabold text-sm rounded-xl" style="font-family:'VCR OSD Mono', monospace">SAVE CHANGES</button>
         <div id="ps-msg" class="text-xs text-center h-4 mt-3" style="font-family:Inter,sans-serif"></div>
         <div class="text-[10px] text-center text-slate-500 mt-2" style="font-family:Inter,sans-serif">Banner will be shown on your profile and user menu</div>
       </div>
@@ -277,14 +290,13 @@
         <div style="display:flex; flex-direction:column; align-items:center; gap:8px; margin-bottom:6px">
           <img src="assets/img/icon.png" alt="Further Engine" width="84" height="84" class="hero-logo" style="width:84px; height:84px; border-radius:18px">
           <h1 class="title-gradient-fe">FURTHER ENGINE</h1>
-          <img src="assets/img/wordmark.png" alt="" width="420" style="max-width:70%; height:auto; image-rendering:auto; margin-top:4px; display:none" id="wordmark-fallback">
         </div>
         <p style="margin:10px auto 0 auto; max-width:520px; color:#b8b5c8; font-size:14px; line-height:1.6; font-family:Inter,sans-serif">Built for All. The next-generation Psych Engine fork with more customization and features.</p>
 
         <a href="https://github.com/SametGkTe/Funky-Further-Engine/releases/latest" target="_blank" rel="noopener" data-release-link style="margin-top:14px; display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; background:#0f0f0f; border:1px solid rgba(255,255,255,.08); color:#d8d6e2; font-size:12px; text-decoration:none">
           <span style="padding:2px 7px; border-radius:999px; background:rgba(139,92,246,.2); color:#c4b5fd; font-weight:800; font-size:10px; letter-spacing:.6px; font-family:'VCR OSD Mono', monospace">NEW</span>
           <span data-release-name style="font-family:'VCR OSD Mono', monospace">Further Engine 1.7.0</span>
-          <span style="color:#6b7280">•</span>
+          <span style="color:#8b93a7">•</span>
           <span data-release-date style="color:#9aa0b6">Aug 30, 2026</span>
           <span style="color:#c4b5fd; font-weight:700">Release notes →</span>
         </a>
@@ -302,9 +314,9 @@
 
         <div class="hero-stage-fe" style="margin-top:18px">
           <div class="hero-chrome-fe"><span style="width:10px; height:10px; border-radius:50%; background:#ff5f57; display:inline-block"></span><span style="width:10px; height:10px; border-radius:50%; background:#febc2e; display:inline-block"></span><span style="width:10px; height:10px; border-radius:50%; background:#28c840; display:inline-block"></span><span style="margin-left:8px">Further Engine <span data-latest-version>v1.7.0</span></span><span style="margin-left:auto; font-size:10px; background:rgba(139,92,246,.15); color:#c4b5fd; padding:2px 7px; border-radius:999px; border:1px solid rgba(139,92,246,.25)">60 FPS on mobile • Cloud saves</span></div>
-          <img src="assets/img/screens/mainmenu.webp" alt="Further Engine main menu" width="1280" height="720" loading="eager">
+          <img src="assets/img/screens/mainmenu.webp" alt="Further Engine main menu" width="1280" height="720" loading="eager" fetchpriority="high" decoding="async">
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:11px; color:#6b7280; font-family:'VCR OSD Mono', monospace">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:11px; color:#8b93a7; font-family:'VCR OSD Mono', monospace">
           <span>Press ENTER to start • Classic Psych look • V-Slice toggle</span>
           <a href="#/download" style="color:#c4b5fd">GET STARTED →</a>
         </div>
@@ -324,7 +336,7 @@
           <div style="border-radius:14px; overflow:hidden; border:1px solid rgba(255,255,255,.08); background:#080808"><img src="assets/img/screens/chart.webp" alt="Chart editor" loading="lazy" style="width:100%; display:block"><div style="padding:8px 10px; font-size:11px; color:#9aa0b6; font-family:'VCR OSD Mono', monospace; background:#0f0f0f; border-top:1px solid rgba(255,255,255,.06)">Chart editor</div></div>
           <div style="border-radius:14px; overflow:hidden; border:1px solid rgba(255,255,255,.08); background:#080808"><img src="assets/img/screens/options.webp" alt="Deep options" loading="lazy" style="width:100%; display:block"><div style="padding:8px 10px; font-size:11px; color:#9aa0b6; font-family:'VCR OSD Mono', monospace; background:#0f0f0f; border-top:1px solid rgba(255,255,255,.06)">Deep options</div></div>
         </div>
-        <p style="text-align:center; margin-top:10px; font-size:11px; color:#6b7280; font-family:Inter,sans-serif">Screenshots from the current build. Visuals may change between releases.</p>
+        <p style="text-align:center; margin-top:10px; font-size:11px; color:#8b93a7; font-family:Inter,sans-serif">Screenshots from the current build. Visuals may change between releases.</p>
       </div>
     </div>
 
@@ -432,7 +444,7 @@
             <span class="FunkinButton" style="font-size:11px; padding:6px 12px; margin-top:6px; border-color:#f59e0b; color:#fbbf24">BETA</span>
           </a>
         </div>
-        <p style="font-size:11px; color:#6b7280; margin-top:10px; font-family:Inter,sans-serif">Direct links always point at the newest release. macOS ships both Intel and Apple Silicon builds — pick yours on the release page.</p>
+        <p style="font-size:11px; color:#8b93a7; margin-top:10px; font-family:Inter,sans-serif">Direct links always point at the newest release. macOS ships both Intel and Apple Silicon builds — pick yours on the release page.</p>
         <a href="https://github.com/SametGkTe/Funky-Further-Engine" target="_blank" rel="noopener" class="Coolbox" style="display:inline-flex; flex-direction:row; gap:10px; margin:16px auto 0 auto; padding:10px 16px; text-decoration:none">
           <i class="fa-brands fa-github" style="font-size:20px"></i>
           <span style="text-align:left"><span style="font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">Source Code</span><br><span style="font-size:11px; color:#9aa0b6; font-family:Inter,sans-serif">Fork • Contribute • Extend</span></span>
@@ -460,14 +472,14 @@
           <a href="https://github.com/SametGkTe/Further-Tool" target="_blank" rel="noopener" class="FunkinButton white ux-bump" style="flex-shrink:0; padding:8px 12px; border-radius:999px; font-size:11px; display:inline-flex; align-items:center; gap:6px; text-decoration:none"><img src="assets/img/further-tool-icon.png" alt="" width="14" height="14" style="width:14px;height:14px; border-radius:3px"> Open Tool</a>
         </div>
         <div class="filter-bar" style="margin-top:14px">
-          <input id="mp-search" type="search" placeholder="Search modpacks…" oninput="filterModpacks()" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.12); color:#fff; padding:9px 12px; border-radius:10px; font-size:13px; width:220px; font-family:Inter,sans-serif">
-          <select id="mp-tier" onchange="filterModpacks()" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.12); color:#fff; padding:9px 10px; border-radius:10px; font-size:12px; font-family:'VCR OSD Mono', monospace">
+          <input id="mp-search" type="search" aria-label="Search modpacks" placeholder="Search modpacks…" data-live="modpacks-filter" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.12); color:#fff; padding:9px 12px; border-radius:10px; font-size:13px; width:220px; font-family:Inter,sans-serif">
+          <select id="mp-tier" aria-label="Filter modpacks by tier" data-change="modpacks-filter" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.12); color:#fff; padding:9px 10px; border-radius:10px; font-size:12px; font-family:'VCR OSD Mono', monospace">
             <option value="all">All tiers</option>
             <option value="lite">Lite</option>
             <option value="medium">Medium</option>
             <option value="further">Further</option>
           </select>
-          <button onclick="loadModpacks(true)" class="FunkinButton" style="padding:8px 12px; border-radius:10px; font-size:12px"><i class="fa-solid fa-rotate"></i> Refresh</button>
+          <button data-act="modpacks-refresh" class="FunkinButton" style="padding:8px 12px; border-radius:10px; font-size:12px"><i class="fa-solid fa-rotate"></i> Refresh</button>
         </div>
         <div id="mp-tiers" style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:10px"></div>
       </div>
@@ -501,8 +513,8 @@
         <p style="color:#9aa0b6; font-size:12px; margin-top:4px">Top players competing worldwide — Ultra Points & Achievements</p>
         <div style="display:flex; justify-content:center; margin-top:12px">
           <div style="display:inline-flex; background:#0f0f0f; border:1px solid rgba(255,255,255,.08); border-radius:999px; padding:3px; gap:3px">
-            <button onclick="switchLBTab('score')" id="lb-tab-score" role="tab" aria-selected="true" class="TabButton active" style="border-radius:999px; padding:7px 16px; font-size:12px; font-family:'VCR OSD Mono', monospace"><i class="fa-solid fa-trophy"></i> Ultra Points</button>
-            <button onclick="switchLBTab('achievements')" id="lb-tab-achievements" role="tab" aria-selected="false" class="TabButton" style="border-radius:999px; padding:7px 16px; font-size:12px; font-family:'VCR OSD Mono', monospace"><i class="fa-solid fa-star"></i> Achievements</button>
+            <button data-act="lb-tab" data-arg="score" id="lb-tab-score" role="tab" aria-selected="true" class="TabButton active" style="border-radius:999px; padding:7px 16px; font-size:12px; font-family:'VCR OSD Mono', monospace"><i class="fa-solid fa-trophy"></i> Ultra Points</button>
+            <button data-act="lb-tab" data-arg="achievements" id="lb-tab-achievements" role="tab" aria-selected="false" class="TabButton" style="border-radius:999px; padding:7px 16px; font-size:12px; font-family:'VCR OSD Mono', monospace"><i class="fa-solid fa-star"></i> Achievements</button>
           </div>
         </div>
         <!-- stats row -->
@@ -537,20 +549,20 @@
       <div class="Item">
         <div id="lb-country-chips" style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-bottom:10px"></div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; margin-bottom:10px">
-          <select id="lb-country" onchange="setLBCountry(this.value)" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.12); color:#fff; padding:8px 10px; border-radius:10px; font-size:12px; font-family:'VCR OSD Mono', monospace; min-width:160px"><option value="all">🌍 All countries</option></select>
-          <select id="lb-sort" onchange="setLBSort(this.value)" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.12); color:#fff; padding:8px 10px; border-radius:10px; font-size:12px; font-family:'VCR OSD Mono', monospace">
+          <select id="lb-country" aria-label="Filter leaderboard by country" data-change="lb-country" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.12); color:#fff; padding:8px 10px; border-radius:10px; font-size:12px; font-family:'VCR OSD Mono', monospace; min-width:160px"><option value="all">🌍 All countries</option></select>
+          <select id="lb-sort" aria-label="Sort leaderboard" data-change="lb-sort" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.12); color:#fff; padding:8px 10px; border-radius:10px; font-size:12px; font-family:'VCR OSD Mono', monospace">
             <option value="rank">Sort by Rank</option>
             <option value="level">Level</option>
             <option value="accuracy">Accuracy</option>
             <option value="songs">Songs played</option>
           </select>
           <div style="position:relative; flex:1; min-width:180px; max-width:260px">
-            <input id="lb-search" type="search" oninput="lbSearch(this.value)" placeholder="Search players…" style="width:100%; background:#0f0f0f; border:1px solid rgba(255,255,255,.12); color:#fff; padding:8px 12px 8px 34px; border-radius:10px; font-size:13px; font-family:Inter,sans-serif">
-            <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); color:#6b7280; font-size:12px"></i>
+            <input id="lb-search" type="search" aria-label="Search players" data-live="lb-search" placeholder="Search players…" style="width:100%; background:#0f0f0f; border:1px solid rgba(255,255,255,.12); color:#fff; padding:8px 12px 8px 34px; border-radius:10px; font-size:13px; font-family:Inter,sans-serif">
+            <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); color:#8b93a7; font-size:12px"></i>
           </div>
-          <button onclick="clearLBSearch()" class="FunkinButton" style="padding:7px 12px; border-radius:10px; font-size:12px">Clear</button>
+          <button data-act="lb-clear-search" class="FunkinButton" style="padding:7px 12px; border-radius:10px; font-size:12px">Clear</button>
         </div>
-        <div id="lb-active-filters" class="hidden" style="display:none; align-items:center; gap:8px; margin-bottom:10px; font-size:12px; color:#9aa0b6; font-family:Inter,sans-serif"><i class="fa-solid fa-filter" style="color:#c4b5fd"></i><span id="lb-active-label"></span><button onclick="clearLBFilters()" style="color:#c4b5fd; text-decoration:underline; background:none; border:none; cursor:pointer; font-family:'VCR OSD Mono', monospace; font-size:11px">Clear filters</button></div>
+        <div id="lb-active-filters" class="hidden" style="display:none; align-items:center; gap:8px; margin-bottom:10px; font-size:12px; color:#9aa0b6; font-family:Inter,sans-serif"><i class="fa-solid fa-filter" style="color:#c4b5fd"></i><span id="lb-active-label"></span><button data-act="lb-clear-filters" style="color:#c4b5fd; text-decoration:underline; background:none; border:none; cursor:pointer; font-family:'VCR OSD Mono', monospace; font-size:11px">Clear filters</button></div>
         <div id="lb-my-rank" class="hidden" style="display:none; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border-radius:14px; border:1px solid rgba(139,92,246,.25); background:rgba(139,92,246,.08); margin-bottom:10px"></div>
         <div id="lb-table-top">
           <div id="lb-loading" style="padding:18px; text-align:center; color:#9aa0b6; font-family:'VCR OSD Mono', monospace">Loading leaderboard…</div>
@@ -585,40 +597,40 @@
         <div id="faq-list" style="display:grid; gap:8px">
           <!-- FAQ items injected by JS or static -->
           <details class="faq-item" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.06); border-radius:12px; overflow:hidden">
-            <summary onclick="event.preventDefault(); toggleFaq(this)" style="padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">What is Further Engine? <i class="fa-solid fa-chevron-down" style="color:#9aa0b6; transition:.2s"></i></summary>
-            <div class="faq-answer hidden" style="padding:0 16px 14px 16px; color:#b8b5c8; font-size:13px; line-height:1.6; font-family:Inter,sans-serif">Further Engine is an enhanced, next-generation fork of Psych Engine — the popular Friday Night Funkin' mod engine. It adds powerful online features like global leaderboards, account systems, level progression, and modern optimizations on top of the core engine.</div>
+            <summary  style="padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">What is Further Engine? <i class="fa-solid fa-chevron-down" style="color:#9aa0b6; transition:.2s"></i></summary>
+            <div class="faq-answer" style="padding:0 16px 14px 16px; color:#b8b5c8; font-size:13px; line-height:1.6; font-family:Inter,sans-serif">Further Engine is an enhanced, next-generation fork of Psych Engine — the popular Friday Night Funkin' mod engine. It adds powerful online features like global leaderboards, account systems, level progression, and modern optimizations on top of the core engine.</div>
           </details>
           <details class="faq-item" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.06); border-radius:12px; overflow:hidden">
-            <summary onclick="event.preventDefault(); toggleFaq(this)" style="padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">What does Further Engine add over regular Psych Engine? <i class="fa-solid fa-chevron-down" style="color:#9aa0b6"></i></summary>
-            <div class="faq-answer hidden" style="padding:0 16px 14px 16px; color:#b8b5c8; font-size:13px; line-height:1.6; font-family:Inter,sans-serif">Online accounts & logins (web + in-game), global real-time leaderboards, XP and level system, automatic score syncing, cross-platform profiles, optimized Android builds, and improved performance across the board.</div>
+            <summary  style="padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">What does Further Engine add over regular Psych Engine? <i class="fa-solid fa-chevron-down" style="color:#9aa0b6"></i></summary>
+            <div class="faq-answer" style="padding:0 16px 14px 16px; color:#b8b5c8; font-size:13px; line-height:1.6; font-family:Inter,sans-serif">Online accounts & logins (web + in-game), global real-time leaderboards, XP and level system, automatic score syncing, cross-platform profiles, optimized Android builds, and improved performance across the board.</div>
           </details>
           <details class="faq-item" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.06); border-radius:12px; overflow:hidden">
-            <summary onclick="event.preventDefault(); toggleFaq(this)" style="padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">How do I create an account? <i class="fa-solid fa-chevron-down" style="color:#9aa0b6"></i></summary>
-            <div class="faq-answer hidden" style="padding:0 16px 14px 16px; color:#b8b5c8; font-size:13px; line-height:1.6; font-family:Inter,sans-serif">You can register directly on this website by clicking the Register button. You can also create an account directly in-game. Once registered, the same credentials work everywhere.</div>
+            <summary  style="padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">How do I create an account? <i class="fa-solid fa-chevron-down" style="color:#9aa0b6"></i></summary>
+            <div class="faq-answer" style="padding:0 16px 14px 16px; color:#b8b5c8; font-size:13px; line-height:1.6; font-family:Inter,sans-serif">You can register directly on this website by clicking the Register button. You can also create an account directly in-game. Once registered, the same credentials work everywhere.</div>
           </details>
           <details class="faq-item" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.06); border-radius:12px; overflow:hidden">
-            <summary onclick="event.preventDefault(); toggleFaq(this)" style="padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">Is an account required to play? <i class="fa-solid fa-chevron-down" style="color:#9aa0b6"></i></summary>
-            <div class="faq-answer hidden" style="padding:0 16px 14px 16px; color:#b8b5c8; font-size:13px; line-height:1.6; font-family:Inter,sans-serif">No. You can play completely offline without an account. However, you won't be able to access leaderboards or cloud features until you register. Accounts can be created anytime.</div>
+            <summary  style="padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">Is an account required to play? <i class="fa-solid fa-chevron-down" style="color:#9aa0b6"></i></summary>
+            <div class="faq-answer" style="padding:0 16px 14px 16px; color:#b8b5c8; font-size:13px; line-height:1.6; font-family:Inter,sans-serif">No. You can play completely offline without an account. However, you won't be able to access leaderboards or cloud features until you register. Accounts can be created anytime.</div>
           </details>
           <details class="faq-item" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.06); border-radius:12px; overflow:hidden">
-            <summary onclick="event.preventDefault(); toggleFaq(this)" style="padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">How does the level system work? <i class="fa-solid fa-chevron-down" style="color:#9aa0b6"></i></summary>
-            <div class="faq-answer hidden" style="padding:0 16px 14px 16px; color:#b8b5c8; font-size:13px; line-height:1.6; font-family:Inter,sans-serif">Level is calculated based on your total score across all songs. Level = √(Total Score / 1000). Only your highest score on each song/difficulty counts towards your total progress.</div>
+            <summary  style="padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">How does the level system work? <i class="fa-solid fa-chevron-down" style="color:#9aa0b6"></i></summary>
+            <div class="faq-answer" style="padding:0 16px 14px 16px; color:#b8b5c8; font-size:13px; line-height:1.6; font-family:Inter,sans-serif">Level is calculated based on your total score across all songs. Level = √(Total Score / 1000). Only your highest score on each song/difficulty counts towards your total progress.</div>
           </details>
           <details class="faq-item" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.06); border-radius:12px; overflow:hidden">
-            <summary onclick="event.preventDefault(); toggleFaq(this)" style="padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">Can I use mods with Further Engine? <i class="fa-solid fa-chevron-down" style="color:#9aa0b6"></i></summary>
-            <div class="faq-answer hidden" style="padding:0 16px 14px 16px; color:#b8b5c8; font-size:13px; line-height:1.6; font-family:Inter,sans-serif">Yes! Further Engine is 100% compatible with Lua and HScript mods. Just place them in your /mods folder. Note: Online scores are only tracked for official base game songs.</div>
+            <summary  style="padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">Can I use mods with Further Engine? <i class="fa-solid fa-chevron-down" style="color:#9aa0b6"></i></summary>
+            <div class="faq-answer" style="padding:0 16px 14px 16px; color:#b8b5c8; font-size:13px; line-height:1.6; font-family:Inter,sans-serif">Yes! Further Engine is 100% compatible with Lua and HScript mods. Just place them in your /mods folder. Note: Online scores are only tracked for official base game songs.</div>
           </details>
           <details class="faq-item" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.06); border-radius:12px; overflow:hidden">
-            <summary onclick="event.preventDefault(); toggleFaq(this)" style="padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">Which platforms are supported? <i class="fa-solid fa-chevron-down" style="color:#9aa0b6"></i></summary>
-            <div class="faq-answer hidden" style="padding:0 16px 14px 16px; color:#b8b5c8; font-size:13px; line-height:1.6; font-family:Inter,sans-serif">Android, Windows, Linux, macOS (Intel and Apple Silicon) and iOS. Every platform is built from the same source and published on GitHub Releases. The project is still in beta, so mobile builds in particular may have platform-specific bugs.</div>
+            <summary  style="padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">Which platforms are supported? <i class="fa-solid fa-chevron-down" style="color:#9aa0b6"></i></summary>
+            <div class="faq-answer" style="padding:0 16px 14px 16px; color:#b8b5c8; font-size:13px; line-height:1.6; font-family:Inter,sans-serif">Android, Windows, Linux, macOS (Intel and Apple Silicon) and iOS. Every platform is built from the same source and published on GitHub Releases. The project is still in beta, so mobile builds in particular may have platform-specific bugs.</div>
           </details>
           <details class="faq-item" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.06); border-radius:12px; overflow:hidden">
-            <summary onclick="event.preventDefault(); toggleFaq(this)" style="padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">Is multiplayer / online rooms available? <i class="fa-solid fa-chevron-down" style="color:#9aa0b6"></i></summary>
-            <div class="faq-answer hidden" style="padding:0 16px 14px 16px; color:#b8b5c8; font-size:13px; line-height:1.6; font-family:Inter,sans-serif">No. Online room creation and multiplayer features are NOT available yet. They will be added soon! The game has a login system and scores turn into UP points that go to the global leaderboard.</div>
+            <summary  style="padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">Is multiplayer / online rooms available? <i class="fa-solid fa-chevron-down" style="color:#9aa0b6"></i></summary>
+            <div class="faq-answer" style="padding:0 16px 14px 16px; color:#b8b5c8; font-size:13px; line-height:1.6; font-family:Inter,sans-serif">No. Online room creation and multiplayer features are NOT available yet. They will be added soon! The game has a login system and scores turn into UP points that go to the global leaderboard.</div>
           </details>
           <details class="faq-item" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.06); border-radius:12px; overflow:hidden">
-            <summary onclick="event.preventDefault(); toggleFaq(this)" style="padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">What data does Further Engine store about me? <i class="fa-solid fa-chevron-down" style="color:#9aa0b6"></i></summary>
-            <div class="faq-answer hidden" style="padding:0 16px 14px 16px; color:#b8b5c8; font-size:13px; line-height:1.6; font-family:Inter,sans-serif">Your email, username, country, avatar/banner and your scores. For fair play we also record the IP address your account signs in from — it is stored server-side, never shown to other players, used only to detect duplicate accounts, and single-account records are deleted after 90 days. Delete your account and everything goes with it.</div>
+            <summary  style="padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">What data does Further Engine store about me? <i class="fa-solid fa-chevron-down" style="color:#9aa0b6"></i></summary>
+            <div class="faq-answer" style="padding:0 16px 14px 16px; color:#b8b5c8; font-size:13px; line-height:1.6; font-family:Inter,sans-serif">Your email, username, country, avatar/banner and your scores. For fair play we also record the IP address your account signs in from — it is stored server-side, never shown to other players, used only to detect duplicate accounts, and single-account records are deleted after 90 days. Delete your account and everything goes with it.</div>
           </details>
         </div>
       </div>
@@ -653,7 +665,7 @@
             <span style="padding:6px 10px; border-radius:999px; background:#0f0f0f; border:1px solid rgba(255,255,255,.08); color:#9aa0b6; font-size:11px; font-family:Inter,sans-serif">RiverOaken — Psych Artist</span>
             <a href="https://github.com/FunkinCrew" target="_blank" rel="noopener" style="padding:6px 10px; border-radius:999px; background:#0f0f0f; border:1px solid rgba(255,255,255,.08); color:#d8d6e2; font-size:11px; font-family:'VCR OSD Mono', monospace; text-decoration:none">The Funkin' Crew — FNF</a>
           </div>
-          <p style="font-size:11px; color:#6b7280; margin-top:10px; font-family:Inter,sans-serif">Further Engine is an independent community project. Not affiliated with the Psych Engine Team or Funkin' Crew.</p>
+          <p style="font-size:11px; color:#8b93a7; margin-top:10px; font-family:Inter,sans-serif">Further Engine is an independent community project. Not affiliated with the Psych Engine Team or Funkin' Crew.</p>
         </div>
       </div>
     </div>
@@ -669,7 +681,7 @@
           </div>
         </div>
         <div id="profile-notfound" style="display:none; padding:40px; text-align:center">
-          <div style="width:64px;height:64px;margin:0 auto 14px auto;border-radius:16px;background:#0f0f0f;border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-user-xmark" style="font-size:22px;color:#6b7280"></i></div>
+          <div style="width:64px;height:64px;margin:0 auto 14px auto;border-radius:16px;background:#0f0f0f;border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-user-xmark" style="font-size:22px;color:#8b93a7"></i></div>
           <div style="font-family:'VCR OSD Mono', monospace; font-size:18px; color:#fff">Player not found</div>
           <div style="font-size:13px; color:#9aa0b6; margin-top:6px; font-family:Inter,sans-serif">No player named <span id="profile-notfound-name" style="color:#fff; font-family:'VCR OSD Mono', monospace"></span> exists.</div>
           <div style="display:flex; gap:8px; justify-content:center; margin-top:16px; flex-wrap:wrap">
@@ -682,7 +694,7 @@
           <div id="profile-banner" style="height:220px; background:linear-gradient(135deg,#1e1b4b 0%, #0a0a0a 55%, #4c1d95 100%); background-size:cover; background-position:center; position:relative">
             <div style="position:absolute; inset:0; background:linear-gradient(to top, rgba(0,0,0,.58), transparent 62%)"></div>
             <div style="position:absolute; bottom:12px; right:12px; display:flex; gap:6px">
-              <button onclick="profileCopyLink()" class="FunkinButton" style="padding:6px 10px; border-radius:999px; font-size:11px; background:rgba(0,0,0,.55); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.14); color:#fff; display:inline-flex; align-items:center; gap:6px"><i class="fa-solid fa-link"></i> Copy link</button>
+              <button data-act="copy-profile-link" class="FunkinButton" style="padding:6px 10px; border-radius:999px; font-size:11px; background:rgba(0,0,0,.55); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.14); color:#fff; display:inline-flex; align-items:center; gap:6px"><i class="fa-solid fa-link"></i> Copy link</button>
               <a id="profile-lb-link" href="#/leaderboard" class="FunkinButton white" style="padding:6px 10px; border-radius:999px; font-size:11px; text-decoration:none; display:inline-flex; align-items:center; gap:6px"><i class="fa-solid fa-trophy"></i> Leaderboard</a>
             </div>
           </div>
@@ -700,7 +712,7 @@
                 <div style="display:flex; align-items:center; gap:8px; margin-top:6px; flex-wrap:wrap">
                   <span id="profile-level-pill" style="padding:3px 9px; border-radius:999px; background:rgba(139,92,246,.15); border:1px solid rgba(139,92,246,.25); color:#c4b5fd; font-family:'VCR OSD Mono', monospace; font-size:11px; display:inline-flex; align-items:center; gap:5px"><i class="fa-solid fa-star" style="font-size:10px"></i> <span></span></span>
                   <span id="profile-rank-pill" style="padding:3px 9px; border-radius:999px; background:#0f0f0f; border:1px solid rgba(255,255,255,.1); color:#d8d6e2; font-family:'VCR OSD Mono', monospace; font-size:11px; display:none"></span>
-                  <span style="font-size:11px; color:#6b7280; font-family:Inter,sans-serif">Public profile</span>
+                  <span style="font-size:11px; color:#8b93a7; font-family:Inter,sans-serif">Public profile</span>
                 </div>
               </div>
             </div>
@@ -759,7 +771,7 @@
         <h2>Moderation</h2>
         <p style="color:#9aa0b6; font-size:12px; margin-top:4px">Multi-account detection and leaderboard integrity</p>
         <div id="admin-denied" class="hidden" style="max-width:380px; margin:14px auto 0 auto; text-align:center; background:#0f0f0f; border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:18px">
-          <i class="fa-solid fa-lock" style="font-size:28px; color:#6b7280"></i>
+          <i class="fa-solid fa-lock" style="font-size:28px; color:#8b93a7"></i>
           <div style="font-family:'VCR OSD Mono', monospace; margin-top:8px; color:#fff">Not authorized</div>
           <p style="font-size:12px; color:#9aa0b6; margin-top:6px; font-family:Inter,sans-serif">This area is limited to staff accounts. If you believe this is a mistake, sign in with your admin account.</p>
           <a href="#/" class="FunkinButton" style="display:inline-block; margin-top:12px; padding:8px 14px; border-radius:999px; text-decoration:none; font-size:12px">Back to home</a>
@@ -768,14 +780,14 @@
           <div id="admin-overview" style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px"></div>
           <div style="display:flex; justify-content:center; margin-bottom:12px">
             <div style="display:inline-flex; flex-wrap:wrap; justify-content:center; background:#0f0f0f; border:1px solid rgba(255,255,255,.08); border-radius:999px; padding:3px" role="tablist">
-              <button onclick="adminTab('suspects')" id="admin-tab-suspects" role="tab" aria-selected="true" class="TabButton active" style="border-radius:999px; padding:7px 14px; font-size:12px; font-family:'VCR OSD Mono', monospace"><i class="fa-solid fa-user-secret"></i> Suspects</button>
-              <button onclick="adminTab('ips')" id="admin-tab-ips" role="tab" aria-selected="false" class="TabButton" style="border-radius:999px; padding:7px 14px; font-size:12px; font-family:'VCR OSD Mono', monospace"><i class="fa-solid fa-network-wired"></i> Shared IPs</button>
-              <button onclick="adminTab('emails')" id="admin-tab-emails" role="tab" aria-selected="false" class="TabButton" style="border-radius:999px; padding:7px 14px; font-size:12px; font-family:'VCR OSD Mono', monospace"><i class="fa-solid fa-at"></i> Duplicate emails</button>
+              <button data-act="admin-tab" data-arg="suspects" id="admin-tab-suspects" role="tab" aria-selected="true" class="TabButton active" style="border-radius:999px; padding:7px 14px; font-size:12px; font-family:'VCR OSD Mono', monospace"><i class="fa-solid fa-user-secret"></i> Suspects</button>
+              <button data-act="admin-tab" data-arg="ips" id="admin-tab-ips" role="tab" aria-selected="false" class="TabButton" style="border-radius:999px; padding:7px 14px; font-size:12px; font-family:'VCR OSD Mono', monospace"><i class="fa-solid fa-network-wired"></i> Shared IPs</button>
+              <button data-act="admin-tab" data-arg="emails" id="admin-tab-emails" role="tab" aria-selected="false" class="TabButton" style="border-radius:999px; padding:7px 14px; font-size:12px; font-family:'VCR OSD Mono', monospace"><i class="fa-solid fa-at"></i> Duplicate emails</button>
             </div>
           </div>
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px">
             <div id="admin-hint" style="font-size:11px; color:#9aa0b6; font-family:Inter,sans-serif"></div>
-            <button onclick="adminRefresh()" class="FunkinButton" style="padding:7px 12px; border-radius:999px; font-size:11px; flex-shrink:0"><i class="fa-solid fa-rotate"></i> Refresh</button>
+            <button data-act="admin-refresh" class="FunkinButton" style="padding:7px 12px; border-radius:999px; font-size:11px; flex-shrink:0"><i class="fa-solid fa-rotate"></i> Refresh</button>
           </div>
           <div id="admin-panel" style="background:#0f0f0f; border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:12px; overflow-x:auto">
             <div style="text-align:center; padding:18px; color:#9aa0b6; font-family:'VCR OSD Mono', monospace; font-size:13px">Loading…</div>
@@ -818,7 +830,7 @@
           </ul>
         </nav>
       </div>
-      <div style="margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,.06); display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; font-size:11px; color:#6b7280; font-family:Inter,sans-serif">
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,.06); display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; font-size:11px; color:#8b93a7; font-family:Inter,sans-serif">
         <div>© 2026 Further Engine • Made by <a href="https://github.com/SametGkTe" target="_blank" rel="noopener" style="color:#c4b5fd">SametGkTe</a></div>
         <div>An independent community project. Not affiliated with The Funkin' Crew.</div>
       </div>
@@ -829,9 +841,6 @@
 
 <div id="toast-host"></div>
 
-<script>/* sniro helper: blink */
-const _s=document.createElement('style');_s.textContent='@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}';document.head.appendChild(_s);
-</script>
 <script src="assets/js/releases.js" defer></script>
 <script src="assets/js/app.js" defer></script>
 <script src="assets/js/modpacks.js" defer></script>
@@ -840,5 +849,6 @@ const _s=document.createElement('style');_s.textContent='@keyframes blink{0%,100
 <script src="assets/js/router.js" defer></script>
 <script src="assets/js/motion.js" defer></script>
 <script src="assets/js/ux.js" defer></script>
+<script src="assets/js/actions.js" defer></script>
 </body>
 </html>

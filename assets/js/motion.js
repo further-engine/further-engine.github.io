@@ -81,7 +81,7 @@
   var FLAGS = null;
   function flagFor(country) {
     if (!country) return '';
-    if (!FLAGS && window.FurtherEngine && window.FurtherEngine.FLAGS) FLAGS = window.FurtherEngine.FLAGS;
+    if (!FLAGS && window.FE && window.FE.FLAGS) FLAGS = window.FE.FLAGS;
     return (FLAGS && FLAGS[country]) || '';
   }
 
@@ -100,7 +100,7 @@
       var initials = (r.username || '?').substring(0, 2).toUpperCase();
 
       // avatar_url is a bare filename in storage, not a URL — app.js knows the bucket.
-      var fe = window.FurtherEngine || {};
+      var fe = window.FE || window.FurtherEngine || {};
       var src = (r.avatar_url && r.id && typeof fe.getAvatarUrl === 'function')
         ? fe.getAvatarUrl(r.id, r.avatar_url) : null;
 
@@ -111,7 +111,7 @@
           esc(initials) +
           (src ? '<img src="' + esc(src) + '" alt="" width="32" height="32" loading="lazy" ' +
                  'class="absolute inset-0 w-full h-full object-cover" ' +
-                 'onerror="this.remove()">' : '') +
+                 'data-fb-remove>' : '') +
         '</span>';
 
       return '<li class="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-white/[0.03] border border-white/5 hover:border-white/15 transition-colors">' +
@@ -129,7 +129,7 @@
     var host = document.getElementById('home-top');
     if (!host) return;
 
-    var fe = window.FurtherEngine || {};
+    var fe = window.FE || window.FurtherEngine || {};
     var url = fe.SB_URL, key = fe.SB_KEY;
     if (!url || !key) return;   // app.js has not booted yet; retried by caller
 

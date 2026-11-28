@@ -15,22 +15,24 @@
   'use strict';
 
   // Single source of truth is app.js; these are the fallback if it changes.
-  var SB_URL = (window.FurtherEngine && window.FurtherEngine.SB_URL) || 'https://ubhglndbbzidunjgnpqi.supabase.co';
-  var SB_KEY = (window.FurtherEngine && window.FurtherEngine.SB_KEY) || 'sb_publishable_xShtsNZot0C3cIDqj3s2Ew_V3zJs_1k';
+  var SB_URL = (window.FE && window.FE.SB_URL) || 'https://ubhglndbbzidunjgnpqi.supabase.co';
+  var SB_KEY = (window.FE && window.FE.SB_KEY) || 'sb_publishable_xShtsNZot0C3cIDqj3s2Ew_V3zJs_1k';
 
   var isAdmin = false;
   var currentTab = 'suspects';
   var cache = {};
 
   // ---------------------------------------------------------------- helpers
+  // The JWT now lives in sessionStorage (see app.js); FE.getToken() knows where.
   function token() {
+    if (window.FE && typeof window.FE.getToken === 'function') return window.FE.getToken();
     try { return localStorage.getItem('peu_token') || ''; } catch (e) { return ''; }
   }
 
   function rpc(name, body) {
-    if (window.FurtherEngine && window.FurtherEngine.SB_URL) {
-      SB_URL = window.FurtherEngine.SB_URL;
-      SB_KEY = window.FurtherEngine.SB_KEY;
+    if (window.FE && window.FE.SB_URL) {
+      SB_URL = window.FE.SB_URL;
+      SB_KEY = window.FE.SB_KEY;
     }
     var t = token();
     if (!t) return Promise.reject(new Error('not signed in'));
@@ -48,7 +50,9 @@
     });
   }
 
+  // Single escaping implementation for the whole site (app.js owns it).
   function esc(v) {
+    if (window.FE && typeof window.FE.escapeHtml === 'function') return window.FE.escapeHtml(v);
     if (v === null || v === undefined) return '';
     return String(v)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -56,7 +60,7 @@
   }
 
   function toast(msg, type) {
-    if (typeof window.showToast === 'function') window.showToast(msg, type || 'ok');
+    if (window.FE && typeof window.FE.showToast === 'function') window.FE.showToast(msg, type || 'ok');
   }
 
   function ago(iso) {
@@ -164,10 +168,10 @@
           '<td class="py-3 text-slate-400 text-xs whitespace-nowrap">' + esc(ago(r.created_at)) + '</td>' +
           '<td class="py-3 text-slate-400">' + esc(r.songs_played) + '</td>' +
           '<td class="py-3 text-right pr-1 whitespace-nowrap">' +
-            '<button onclick="adminToggleHidden(\'' + esc(r.user_id) + '\',' + (r.hidden ? 'false' : 'true') + ')" ' +
+            '<button type="button" data-act="admin-toggle-hidden" data-arg="' + esc(r.user_id) + '" data-val="' + (r.hidden ? 'false' : 'true') + '" ' +
               'class="px-3 py-1.5 text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 rounded-3xl transition-colors">' +
               (r.hidden ? 'Unhide' : 'Hide') + '</button> ' +
-            '<button onclick="adminToggleBanned(\'' + esc(r.user_id) + '\',' + (r.banned ? 'false' : 'true') + ',\'' + esc(r.username) + '\')" ' +
+            '<button type="button" data-act="admin-toggle-banned" data-arg="' + esc(r.user_id) + '" data-val="' + (r.banned ? 'false' : 'true') + '" data-name="' + esc(r.username || '') + '" ' +
               'class="ml-1 px-3 py-1.5 text-xs font-semibold ' +
               (r.banned ? 'bg-white/5 hover:bg-white/10 border-white/10' : 'bg-red-500/10 hover:bg-red-500/20 text-red-300 border-red-500/25') +
               ' border rounded-3xl transition-colors">' + (r.banned ? 'Unban' : 'Ban') + '</button>' +
@@ -202,7 +206,7 @@
           '<td class="py-3 max-w-md">' + names + '</td>' +
           '<td class="py-3 text-slate-400 text-xs whitespace-nowrap">' + esc(ago(r.last_seen)) + '</td>' +
           '<td class="py-3 text-right pr-1 whitespace-nowrap">' +
-            '<button onclick="adminHideGroup(\'' + esc(r.ip_group) + '\')" ' +
+            '<button type="button" data-act="admin-hide-group" data-arg="' + esc(r.ip_group) + '" ' +
               'class="px-3 py-1.5 text-xs font-semibold bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/25 rounded-3xl transition-colors">' +
               'Hide alts</button>' +
           '</td>' +
@@ -281,7 +285,7 @@
   }
 
   // ------------------------------------------------------------- public API
-  window.adminTab = function (tab) {
+  function adminTab(tab) {
     currentTab = tab;
     ['suspects', 'ips', 'emails'].forEach(function (t) {
       var b = document.getElementById('admin-tab-' + t);
@@ -294,32 +298,32 @@
     load(tab, false);
   };
 
-  window.adminRefresh = function () {
+  function adminRefresh() {
     cache = {};
     loadOverview();
     load(currentTab, true);
   };
 
-  window.adminToggleHidden = function (uid, hide) {
+  function adminToggleHidden(uid, hide) {
     rpc('admin_set_hidden', { target: uid, hide: hide })
       .then(function () {
         toast(hide ? 'Account hidden from the leaderboard' : 'Account restored', 'ok');
-        window.adminRefresh();
+        adminRefresh();
       })
       .catch(function (e) { toast('Failed: ' + String(e.message).slice(0, 80), 'err'); });
   };
 
-  window.adminToggleBanned = function (uid, ban, name) {
+  function adminToggleBanned(uid, ban, name) {
     if (ban && !window.confirm('Ban ' + (name || 'this account') + '?\n\nThey will be removed from the leaderboard and blocked from signing in.')) return;
     rpc('admin_set_banned', { target: uid, ban: ban, reason: 'multi-account (panel)' })
       .then(function () {
         toast(ban ? 'Account banned' : 'Ban lifted', 'ok');
-        window.adminRefresh();
+        adminRefresh();
       })
       .catch(function (e) { toast('Failed: ' + String(e.message).slice(0, 80), 'err'); });
   };
 
-  window.adminHideGroup = function (ip) {
+  function adminHideGroup(ip) {
     rpc('admin_hide_ip_group', { group_ip: ip, dry_run: true }).then(function (preview) {
       if (!preview || !preview.length) { toast('Nothing to hide in this group', 'ok'); return; }
       var names = preview.map(function (r) { return r.username; }).join(', ');
@@ -327,13 +331,13 @@
                           '\n\nThe oldest account in the group is kept.')) return;
       return rpc('admin_hide_ip_group', { group_ip: ip, dry_run: false }).then(function (done) {
         toast('Hid ' + (done ? done.length : 0) + ' account(s)', 'ok');
-        window.adminRefresh();
+        adminRefresh();
       });
     }).catch(function (e) { toast('Failed: ' + String(e.message).slice(0, 80), 'err'); });
   };
 
   // Called after sign-in and on boot: decides whether the Admin tab exists.
-  window.adminCheckAccess = function () {
+  function adminCheckAccess() {
     var links = [document.getElementById('nav-admin'), document.getElementById('nav-admin-mobile')];
 
     if (!token()) {
@@ -361,7 +365,7 @@
   // The router can fire this more than once for a single navigation (cold
   // start + hashchange), so it is idempotent within a short window.
   var lastOpen = 0;
-  window.adminOpen = function () {
+  function adminOpen() {
     var denied = document.getElementById('admin-denied');
     var body = document.getElementById('admin-body');
     if (!denied || !body) return;
@@ -372,7 +376,7 @@
     if (!token()) {
       denied.classList.remove('hidden');
       body.classList.add('hidden');
-      window.adminCheckAccess();   // also strips the nav link
+      adminCheckAccess();   // also strips the nav link
       return;
     }
     // Optimistically show the panel; the RPCs are the real gate.
@@ -381,7 +385,7 @@
     loadOverview();
     load(currentTab, true);
 
-    window.adminCheckAccess().then(function (ok) {
+    adminCheckAccess().then(function (ok) {
       if (ok) return;
       denied.classList.remove('hidden');
       body.classList.add('hidden');
@@ -389,6 +393,16 @@
   };
 
   document.addEventListener('DOMContentLoaded', function () {
-    setTimeout(window.adminCheckAccess, 900);
+    setTimeout(adminCheckAccess, 900);
+  });
+  // public surface, reachable as FE.admin* (used by router.js and actions.js)
+  Object.assign(window.FE = window.FE || {}, {
+    adminTab: adminTab,
+    adminRefresh: adminRefresh,
+    adminToggleHidden: adminToggleHidden,
+    adminToggleBanned: adminToggleBanned,
+    adminHideGroup: adminHideGroup,
+    adminCheckAccess: adminCheckAccess,
+    adminOpen: adminOpen
   });
 })();

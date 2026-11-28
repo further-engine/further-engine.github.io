@@ -5,7 +5,9 @@
   "description": "Further Engine — official website (GitHub Pages)",
   "scripts": {
     "build": "tailwindcss -i src/input.css -o assets/css/app.css --minify",
-    "dev": "tailwindcss -i src/input.css -o assets/css/app.css --watch"
+    "dev": "tailwindcss -i src/input.css -o assets/css/app.css --watch",
+    "check": "node scripts/check.js",
+    "verify": "npm run build && npm run check"
   },
   "devDependencies": {
     "tailwindcss": "3.4.17"

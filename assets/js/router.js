@@ -11,7 +11,11 @@
      • updates the canonical link + nav highlighting
      • responds to back/forward and to a shared link opened cold
    No markup rewrite required — the anchors are real <a href> links now, and
-   old inline showPage() calls keep working.
+   everything else calls FE.showPage() (data-act="go" in the markup).
+
+   This file is also the single owner of the page transition: it shows the top
+   progress bar, waits FE.NAV_MIN (140 ms) and then reveals the target page, so
+   ux.js no longer has to monkey-patch anything.
    ========================================================================= */
 (function () {
   'use strict';
@@ -97,21 +101,48 @@
   }
 
   function install() {
-    if (typeof window.showPage !== 'function') return false;
+    var FE = window.FE;
+    if (!FE || typeof FE.showPage !== 'function') return false;
+    if (FE.showPage._routed) return true;
 
-    var base = window.showPage;
+    var base = FE.showPage;
+    // Read at call time, not install time: ux.js may execute after this file
+    // (deferred scripts run in order but the router may boot immediately).
+    function navMin() { return (window.FE && window.FE.NAV_MIN) || 0; }
 
-    window.showPage = function (id, el, opts) {
+    FE.showPage = function (id, el, opts) {
       // profile param handling: opts && opts.param  or el is string name
       var profileParam = null;
       if (id === 'profile') {
         if (opts && opts.param) profileParam = opts.param;
         else if (typeof el === 'string' && el) profileParam = el;
-        else if (window._profileRequested) profileParam = window._profileRequested;
+        else if (window.FE.profileRequested) profileParam = window.FE.profileRequested;
       }
-      if (profileParam) window._profileRequested = profileParam;
+      if (profileParam) window.FE.profileRequested = profileParam;
       if (!ROUTES[id]) id = 'home';
-      base(id, (typeof el === 'string' ? null : el));
+      reveal(id, (typeof el === 'string' ? null : el));
+
+      function reveal(pageId, navEl) {
+        var target = document.getElementById('page-' + pageId);
+        var from = document.querySelector('.page.active');
+        var same = target && from === target;
+
+        // Same page (e.g. clicking the tab you are already on): no transition.
+        if (same || !target || !navMin() || !window.FE.showBar) {
+          base(pageId, navEl);
+          return;
+        }
+        if (from) from.classList.add('is-switching');
+        window.FE.showBar();
+        setTimeout(function () {
+          base(pageId, navEl);
+          if (from) from.classList.remove('is-switching');
+          var now = document.getElementById('page-' + pageId);
+          if (now) { now.classList.add('is-switching'); void now.offsetWidth; now.classList.remove('is-switching'); }
+          if (window.FE.hideBar) window.FE.hideBar();
+        }, navMin());
+      }
+
       highlight(id);
       // for profile, set dynamic title if we have param
       if (id === 'profile' && profileParam) {
@@ -120,10 +151,10 @@
       } else {
         setMeta(id);
       }
-      if (id === 'admin' && typeof window.adminOpen === 'function') window.adminOpen();
-      if (id === 'profile' && typeof window.loadProfilePage === 'function') {
+      if (id === 'admin' && typeof FE.adminOpen === 'function') FE.adminOpen();
+      if (id === 'profile' && typeof FE.loadProfilePage === 'function') {
         // delay slightly to let page become active
-        setTimeout(function(){ window.loadProfilePage(profileParam); }, 40);
+        setTimeout(function () { FE.loadProfilePage(profileParam); }, 40);
       }
 
       if (!opts || opts.updateHash !== false) {
@@ -133,10 +164,10 @@
         } else {
           want = ROUTES[id].hash ? '#/' + ROUTES[id].hash : '';
         }
-        var current = (window.location.hash || '').split('?')[0];
+        var curHash = (window.location.hash || '').split('?')[0];
         // for profile, compare without case
-        var same = current.toLowerCase() === want.toLowerCase();
-        if (!same && !(want === '' && current === '')) {
+        var isSame = curHash.toLowerCase() === want.toLowerCase();
+        if (!isSame && !(want === '' && curHash === '')) {
           suppress = true;
           if (want) window.location.hash = want;
           else history.pushState('', document.title, window.location.pathname + window.location.search);
@@ -145,12 +176,13 @@
       }
       return true;
     };
+    FE.showPage._routed = true;
 
     window.addEventListener('hashchange', function () {
       if (suppress) { suppress = false; return; }
       var r = pageFromHash();
-      if (r.id === 'profile' && r.param) window._profileRequested = r.param;
-      window.showPage(r.id, r.param || null, { updateHash: false });
+      if (r.id === 'profile' && r.param) FE.profileRequested = r.param;
+      FE.showPage(r.id, r.param || null, { updateHash: false });
       if (r.scrollTo) {
         var target = document.getElementById(r.scrollTo);
         if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -159,8 +191,8 @@
 
     // Cold start / shared link
     var initial = pageFromHash();
-    if (initial.param) window._profileRequested = initial.param;
-    window.showPage(initial.id, initial.param || null, { updateHash: false });
+    if (initial.param) FE.profileRequested = initial.param;
+    FE.showPage(initial.id, initial.param || null, { updateHash: false });
     if (initial.scrollTo) {
       setTimeout(function () {
         var target = document.getElementById(initial.scrollTo);
@@ -171,12 +203,11 @@
   }
 
   function boot() {
+    // app.js runs before this file (both are deferred, in order), so FE exists.
     if (install()) return;
-    // app.js defines showPage; if it has not run yet, retry briefly.
-    var tries = 0;
-    var timer = setInterval(function () {
-      if (install() || ++tries > 40) clearInterval(timer);
-    }, 50);
+    // Defensive: if app.js failed to boot, keep the links usable rather than
+    // leaving the site on a dead page.
+    console.warn('[Further Engine] router: FE.showPage missing — falling back to plain anchors.');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

@@ -1,0 +1,53 @@
+/* Further Engine — self-hosted web fonts
+   Shared by index.html and 404.html so both render with the same type stack.
+   VCR OSD Mono (16 KB woff2) · Inter + Space Grotesk (variable, SIL OFL 1.1).
+   latin-ext (Turkish ş/ğ/İ) is a separate subset and only downloads when the
+   page actually contains those glyphs. */
+
+/* ---- Self-hosted fonts (no external requests, CSP font-src 'self') -------
+   VCR OSD Mono      : 16 KB woff2 (was a 67 KB TTF)
+   Inter             : variable, one file per unicode subset
+   Space Grotesk     : variable, used by .font-display
+   Only the latin subset is preloaded in <head>; latin-ext (Turkish ş/ğ/İ)
+   downloads on demand via unicode-range.
+   Licences: VCR OSD Mono (freeware), Inter & Space Grotesk (SIL OFL 1.1).   */
+@font-face{
+  font-family:'VCR OSD Mono';
+  src:url('../fonts/vcr.woff2') format('woff2'),
+      url('../fonts/vcr.ttf') format('truetype');
+  font-display:swap;
+  font-weight:400;
+  font-style:normal;
+}
+@font-face{
+  font-family:'Inter';
+  src:url('../fonts/inter-var-latin.woff2') format('woff2');
+  font-weight:100 900;
+  font-style:normal;
+  font-display:swap;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face{
+  font-family:'Inter';
+  src:url('../fonts/inter-var-latin-ext.woff2') format('woff2');
+  font-weight:100 900;
+  font-style:normal;
+  font-display:swap;
+  unicode-range:U+0100-024F,U+20A0-20CF,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face{
+  font-family:'Space Grotesk';
+  src:url('../fonts/space-grotesk-var-latin.woff2') format('woff2');
+  font-weight:300 700;
+  font-style:normal;
+  font-display:swap;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+FEFF,U+FFFD;
+}
+@font-face{
+  font-family:'Space Grotesk';
+  src:url('../fonts/space-grotesk-var-latin-ext.woff2') format('woff2');
+  font-weight:300 700;
+  font-style:normal;
+  font-display:swap;
+  unicode-range:U+0100-024F,U+20A0-20CF;
+}

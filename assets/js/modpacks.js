@@ -6,7 +6,12 @@
   var allPacks = [];
   var tiers = [];
 
-  function esc(s){ if(s==null) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  // Escaping is owned by app.js (FE.escapeHtml); this stays as a fallback only.
+  function esc(s){
+    if (window.FE && typeof window.FE.escapeHtml === 'function') return window.FE.escapeHtml(s);
+    if(s==null) return '';
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
   function el(id){ return document.getElementById(id); }
 
   function readCache(){
@@ -61,7 +66,7 @@
     var url = bestUrl(p);
     var thumb = p.thumbnail || '';
     // fallback thumb: use modpack.png if empty? we don't have hosted thumb, use placeholder
-    var thumbHtml = thumb ? '<img src="'+esc(thumb)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#6b7280;font-family:\'VCR OSD Mono\',monospace;font-size:11px;flex-direction:column;gap:6px"><i class="fa-solid fa-cubes" style="font-size:28px;opacity:.5"></i>'+esc(p.displayName||p.id)+'</div>';
+    var thumbHtml = thumb ? '<img src="'+esc(thumb)+'" alt="" loading="lazy" data-fb-remove>' : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#6b7280;font-family:\'VCR OSD Mono\',monospace;font-size:11px;flex-direction:column;gap:6px"><i class="fa-solid fa-cubes" style="font-size:28px;opacity:.5"></i>'+esc(p.displayName||p.id)+'</div>';
     var tags = (p.tags||[]).map(function(t){ return '<span class="tag-fe">'+esc(t)+'</span>'; }).join('');
     var includes = (p.includes||[]).slice(0,8).map(function(m){ return '<span class="includes-pill">'+esc(m)+'</span>'; }).join('');
     if((p.includes||[]).length>8) includes += '<span class="includes-pill">+'+((p.includes||[]).length-8)+' more</span>';
@@ -106,7 +111,8 @@
     var empty = el('mp-empty');
     if(empty) empty.style.display = visible? 'none':'block';
   }
-  window.filterModpacks = applyFilter;
+  // published on the shared namespace (FE) instead of as a bare global
+  Object.assign(window.FE = window.FE || {}, { filterModpacks: applyFilter });
 
   function render(data){
     var grid = el('mp-grid');
@@ -126,7 +132,7 @@
     applyFilter();
   }
 
-  window.loadModpacks = function(force){
+  function loadModpacks(force){
     var status = el('mp-status');
     var grid = el('mp-grid');
     if(!force){
@@ -170,14 +176,16 @@
           if(status){ status.textContent='Could not load modpacks — '+e.message+' — try Refresh.'; status.style.color='#f87171'; }
         }
       });
-  };
+  }
 
   // auto load when DOM ready
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', function(){ window.loadModpacks(false); });
-  else window.loadModpacks(false);
+  Object.assign(window.FE = window.FE || {}, { loadModpacks: loadModpacks });
+
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', function(){ loadModpacks(false); });
+  else loadModpacks(false);
 
   // also re-load when modpacks page becomes visible via hash
   window.addEventListener('hashchange', function(){
-    if(location.hash.indexOf('modpacks')!==-1) window.loadModpacks(false);
+    if(location.hash.indexOf('modpacks')!==-1) loadModpacks(false);
   });
 })();

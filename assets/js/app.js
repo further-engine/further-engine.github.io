@@ -1,5 +1,14 @@
+/* Further Engine — application core
+   ---------------------------------------------------------------------------
+   Everything lives inside this IIFE. The only window-level surface is
+   `window.FE` (plus a `window.FurtherEngine` alias kept for older callers), so
+   the previous ~150 implicit globals are gone. Cross-file calls always go
+   through window.FE, which also means the markup no longer needs inline
+   handlers (see actions.js).
+   --------------------------------------------------------------------------- */
+(function () {
+  'use strict';
 
-    // Shows the notice only if /status.json contains a non-empty "message".
     // Example: { "title": "UYARI", "message": "SUNUCU BAKIMDA, LİDERLİK DEVRE DIŞI" }
     async function loadSiteStatus() {
       const bar = document.getElementById('site-status-bar');
@@ -115,6 +124,36 @@
       } catch (e) { storageAvailable = false; }
     }
 
+    // ---- auth token storage -------------------------------------------------
+    // The JWT lives in sessionStorage: a tab-scoped store an XSS payload cannot
+    // read with a plain localStorage sweep, and it disappears when the tab
+    // closes. Everything non-sensitive (username, avatar, country) stays in
+    // localStorage so the header still renders instantly on a cold load.
+    const SENSITIVE_KEYS = ['peu_token', 'peu_refresh'];
+    function secGet(k) {
+      try { return window.sessionStorage.getItem(k); } catch (e) { return null; }
+    }
+    function secSet(k, v) {
+      try { window.sessionStorage.setItem(k, v); } catch (e) {}
+    }
+    function secRemove(k) {
+      try { window.sessionStorage.removeItem(k); } catch (e) {}
+    }
+    function getToken() { return secGet('peu_token') || ''; }
+
+    // Migrate tokens that older builds left behind in localStorage.
+    (function migrateToken() {
+      try {
+        const legacy = window.localStorage.getItem('peu_token');
+        if (!legacy) return;
+        secSet('peu_token', legacy);
+        const r = window.localStorage.getItem('peu_refresh');
+        if (r) secSet('peu_refresh', r);
+        window.localStorage.removeItem('peu_token');
+        window.localStorage.removeItem('peu_refresh');
+      } catch (e) { /* private mode / sandboxed iframe: nothing to migrate */ }
+    })();
+
     // Detect sandbox very early (before any other code runs)
     (function detectSandbox() {
       storageAvailable = isStorageAvailable();
@@ -143,10 +182,12 @@
     function showToast(msg, type = 'ok') {
       const toast = document.createElement('div');
       toast.className = `fixed bottom-5 right-5 px-4 py-[9px] text-xs font-semibold rounded-3xl shadow-xl flex items-center gap-2 z-[90] ${type === 'ok' ? 'bg-emerald-700 text-white' : 'bg-red-700 text-white'}`;
-      toast.innerHTML = `
-        <div class="px-1">${msg}</div>
-      `;
-      
+      // textContent, never innerHTML: toast messages carry usernames and API text.
+      const inner = document.createElement('div');
+      inner.className = 'px-1';
+      inner.textContent = msg == null ? '' : String(msg);
+      toast.appendChild(inner);
+
       document.body.appendChild(toast);
       
       setTimeout(() => {
@@ -163,7 +204,7 @@
         ...(opts.headers || {})
       };
       
-      const token = safeGet('peu_token');
+      const token = getToken();
       if (token) headers['Authorization'] = 'Bearer ' + token;
       
       return fetch(SB_URL + path, { ...opts, headers });
@@ -190,11 +231,6 @@
       return '';
     }
 
-    function escapeJs(str) {
-      if (!str && str !== 0) return '';
-      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '');
-    }
-    
     // ===================== PAGE NAV =====================
     function showPage(id, el) {
       // Hide all pages
@@ -348,7 +384,7 @@
     // The IP is read server-side from the Cloudflare header inside record_ip();
     // nothing here is trusted and nothing is sent from the browser.
     async function recordSessionIp() {
-      const token = safeGet('peu_token');
+      const token = getToken();
       if (!token) return;
       try {
         await fetch(`${SB_URL}/rest/v1/rpc/record_ip`, {
@@ -392,7 +428,7 @@
 
       // Staff accounts get the Admin tab; the check is re-run server-side.
       setTimeout(function () {
-        if (typeof window.adminCheckAccess === 'function') window.adminCheckAccess();
+        if (window.FE && typeof window.FE.adminCheckAccess === 'function') window.FE.adminCheckAccess();
       }, 0);
       const initials = (username || '?').substring(0, 2).toUpperCase();
 
@@ -410,16 +446,23 @@
         }
       }
       
+      // Everything below is user-controlled (username comes from the DB), so each
+      // value is escaped before it reaches innerHTML, and avatars fall back to
+      // initials through the delegated error handler (no inline onerror).
+      const safeName = escapeHtml(username || '');
+      const safeAvatar = avatarUrl ? escapeHtml(avatarUrl) : '';
+      const safeInitials = escapeHtml(initials);
+
       // Desktop nav
       const authArea = document.getElementById('nav-auth-area');
       authArea.innerHTML = `
-        <div onclick="toggleUserMenu()" class="flex items-center gap-x-2 cursor-pointer px-1 py-1 pr-3 rounded-3xl hover:bg-white/5 transition-colors">
+        <div data-act="toggle-user-menu" class="flex items-center gap-x-2 cursor-pointer px-1 py-1 pr-3 rounded-3xl hover:bg-white/5 transition-colors">
             <div class="w-7 h-7 flex-shrink-0 rounded-2xl overflow-hidden border border-white/10 flex items-center justify-center text-xs font-extrabold">
             ${avatarUrl ? 
-              `<img src="${avatarUrl}" style="width:100%;height:100%;object-fit:cover" onerror="this.outerHTML='${initials}'">` : 
-              `<span>${initials}</span>`}
+              `<img src="${safeAvatar}" alt="" data-fb="${safeInitials}" style="width:100%;height:100%;object-fit:cover">` :
+              `<span>${safeInitials}</span>`}
           </div>
-          <span class="font-semibold text-sm">${username}</span>
+          <span class="font-semibold text-sm">${safeName}</span>
         </div>
       `;
       
@@ -427,14 +470,14 @@
       const mobileAuth = document.getElementById('mobile-auth-area');
       if (mobileAuth) {
         mobileAuth.innerHTML = `
-          <div onclick="toggleUserMenu(); closeMobileNav();" class="flex items-center gap-x-3 cursor-pointer px-4 py-[10px] bg-white/5 rounded-2xl">
+          <div data-act="toggle-user-menu" data-close-mobile="1" class="flex items-center gap-x-3 cursor-pointer px-4 py-[10px] bg-white/5 rounded-2xl">
             <div class="w-8 h-8 flex-shrink-0 rounded-2xl overflow-hidden border border-white/10 bg-[#1e1b4b] flex items-center justify-center text-sm font-extrabold">
               ${avatarUrl ? 
-                `<img src="${avatarUrl}" style="width:100%;height:100%;object-fit:cover" onerror="this.outerHTML='${initials}'">` : 
-                `<span>${initials}</span>`}
+                `<img src="${safeAvatar}" alt="" data-fb="${safeInitials}" style="width:100%;height:100%;object-fit:cover">` :
+                `<span>${safeInitials}</span>`}
             </div>
             <div>
-              <div class="font-semibold">${username}</div>
+              <div class="font-semibold">${safeName}</div>
               <div class="text-xs text-slate-300">View profile</div>
             </div>
           </div>
@@ -444,8 +487,8 @@
       // User menu
       const bigAv = document.getElementById('um-big-av');
       bigAv.innerHTML = avatarUrl 
-        ? `<img src="${avatarUrl}" style="width:100%;height:100%;object-fit:cover" onerror="this.outerHTML='<span class=\\'text-sm font-bold\\'>${initials}</span>'">` 
-        : `<span class="font-extrabold">${initials}</span>`;
+        ? `<img src="${safeAvatar}" alt="" data-fb="${safeInitials}" data-fb-class="text-sm font-bold" style="width:100%;height:100%;object-fit:cover">`
+        : `<span class="font-extrabold">${safeInitials}</span>`;
       
       document.getElementById('um-name').textContent = username;
       document.getElementById('um-email').textContent = email || '';
@@ -453,7 +496,8 @@
     
     function signOut() {
       currentUser = null;
-      ['peu_token','peu_refresh','peu_user','peu_email','peu_avatar','peu_banner','peu_uid'].forEach(k => safeRemove(k));
+      SENSITIVE_KEYS.forEach(k => secRemove(k));
+      ['peu_user','peu_email','peu_avatar','peu_banner','peu_uid','peu_country'].forEach(k => safeRemove(k));
 
       // Drop the Admin tab and bounce off the admin page.
       ['nav-admin','nav-admin-mobile'].forEach(id => {
@@ -464,10 +508,10 @@
       if (adminPage && adminPage.classList.contains('active')) showPage('home');
       
       const authHtml = `
-        <button onclick="openModal('login')" class="px-5 py-[9px] text-xs font-semibold tracking-wider border border-white/10 hover:border-white/20 transition-colors text-slate-300 hover:text-white px-4 rounded-3xl text-[13px]">
+        <button type="button" data-act="open-modal" data-arg="login" class="px-5 py-[9px] text-xs font-semibold tracking-wider border border-white/10 hover:border-white/20 transition-colors text-slate-300 hover:text-white px-4 rounded-3xl text-[13px]">
           Sign in
         </button>
-        <button onclick="openModal('register')" class="px-5 py-[9px] text-xs font-semibold tracking-wider bg-white text-[#0a0a12] hover:bg-slate-100 transition-all rounded-3xl text-[13px] px-4">
+        <button type="button" data-act="open-modal" data-arg="register" class="px-5 py-[9px] text-xs font-semibold tracking-wider bg-white text-[#0a0a12] hover:bg-slate-100 transition-all rounded-3xl text-[13px] px-4">
           Register
         </button>
       `;
@@ -477,8 +521,8 @@
       const mobileAuth = document.getElementById('mobile-auth-area');
       if (mobileAuth) {
         mobileAuth.innerHTML = `
-          <button onclick="openModal('login'); closeMobileNav()" class="px-4 py-[9px] w-full text-xs font-semibold tracking-wider border border-white/10 hover:bg-white/5 transition-colors rounded-3xl">Sign in</button>
-          <button onclick="openModal('register'); closeMobileNav()" class="px-4 py-[9px] w-full text-xs font-semibold tracking-wider bg-white text-[#0a0a12] hover:bg-slate-100 transition-all rounded-3xl">Register</button>
+          <button type="button" data-act="open-modal" data-arg="login" data-close-mobile="1" class="px-4 py-[9px] w-full text-xs font-semibold tracking-wider border border-white/10 hover:bg-white/5 transition-colors rounded-3xl">Sign in</button>
+          <button type="button" data-act="open-modal" data-arg="register" data-close-mobile="1" class="px-4 py-[9px] w-full text-xs font-semibold tracking-wider bg-white text-[#0a0a12] hover:bg-slate-100 transition-all rounded-3xl">Register</button>
         `;
       }
       
@@ -550,8 +594,8 @@
         const bannerUrl = (bannerFilename && uid) ? getBannerUrl(uid, bannerFilename) : null;
         
         // Save state
-        safeSet('peu_token', ld.access_token);
-        safeSet('peu_refresh', ld.refresh_token || '');
+        secSet('peu_token', ld.access_token);
+        secSet('peu_refresh', ld.refresh_token || '');
         safeSet('peu_user', username);
         safeSet('peu_email', emailFromAuth);
         safeSet('peu_uid', uid);
@@ -562,7 +606,7 @@
         
         setLoggedIn(username, emailFromAuth, avatarUrl, bannerUrl);
         closeModal();
-        showToast(`Welcome back, ${username}!`, 'ok');
+        showToast('Welcome back, ' + String(username || '').slice(0, 32) + '!', 'ok');
         
       } catch(e) {
         errEl.textContent = 'Connection error. Please try again.';
@@ -662,7 +706,7 @@
           okEl.textContent = '✓ Account created successfully! You can now sign in.';
           
           if (d.access_token) {
-            safeSet('peu_token', d.access_token);
+            secSet('peu_token', d.access_token);
             safeSet('peu_user', user);
             safeSet('peu_email', email);
             safeSet('peu_uid', d.user?.id || d.id || '');
@@ -718,7 +762,7 @@
       
       if (currentUser.avatarUrl) {
         prevEl.innerHTML = `
-          <img src="${currentUser.avatarUrl}" style="width:100%;height:100%;object-fit:cover" onerror="this.outerHTML='<span class=\\'text-3xl font-extrabold text-violet-300\\'>${initials}</span>'">
+          <img src="${escapeHtml(currentUser.avatarUrl)}" alt="" data-fb="${initials}" data-fb-class="text-3xl font-extrabold text-violet-300" style="width:100%;height:100%;object-fit:cover">
           <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-all">
             <i class="fa-solid fa-camera text-white text-xl"></i>
           </div>
@@ -776,7 +820,7 @@
       if (bannerUrl) {
         preview.innerHTML = `
           <img src="${bannerUrl}" style="width:100%;height:100%;object-fit:cover" 
-               onerror="this.outerHTML='<div class=\\'flex items-center justify-center h-full text-xs text-slate-500\\'>Banner failed to load</div>'">
+               data-fb="Banner failed to load" data-fb-class="text-xs text-slate-500">
           <div class="absolute inset-0 bg-gradient-to-b from-black/10 to-black/30"></div>
           <div class="absolute bottom-1 right-1 text-[9px] px-1.5 py-px bg-black/60 rounded text-white">Current</div>
         `;
@@ -818,7 +862,7 @@
 
       const initials = (currentUser?.username || '??').substring(0, 2).toUpperCase();
       if (currentUser?.avatarUrl) {
-        avEl.innerHTML = `<img src="${currentUser.avatarUrl}" style="width:100%;height:100%;object-fit:cover">`;
+        avEl.innerHTML = `<img src="${escapeHtml(currentUser.avatarUrl)}" alt="" style="width:100%;height:100%;object-fit:cover">`;
       } else {
         avEl.innerHTML = `<span class="font-extrabold text-white">${initials}</span>`;
       }
@@ -1559,7 +1603,7 @@
         ? `<div class="text-center">
              <div class="text-sm font-semibold text-slate-200">No players match these filters</div>
              <div class="text-xs text-slate-400 mt-1">Try a different country, time range or search term.</div>
-             <button onclick="lbResetFilters()" class="mt-4 px-4 py-2 text-xs font-semibold border border-white/10 hover:bg-white/10 transition-colors rounded-2xl bg-white/5 text-white">Clear filters</button>
+             <button type="button" data-act="lb-reset-filters" class="mt-4 px-4 py-2 text-xs font-semibold border border-white/10 hover:bg-white/10 transition-colors rounded-2xl bg-white/5 text-white">Clear filters</button>
            </div>`
         : `<div class="text-center">
              <div class="text-sm font-semibold text-slate-200">No players yet</div>
@@ -1644,6 +1688,20 @@
     function filterTable() {
       const el = document.getElementById('lb-search');
       lbSearch(el ? el.value : '');
+    }
+
+    // The "Clear" button next to the search box. These two used to be inline
+    // onclick handlers pointing at functions that were never defined, so the
+    // buttons threw ReferenceError on click.
+    function clearLBSearch() {
+      const el = document.getElementById('lb-search');
+      if (el) el.value = '';
+      lbSearch('');
+    }
+
+    // "Clear filters" in the active-filter strip (keeps the tab, drops chips).
+    function clearLBFilters() {
+      lbResetFilters();
     }
 
     function lbResetFilters() {
@@ -1761,7 +1819,7 @@
 
       wrap.innerHTML = names.map(function (c) {
         const on = lbState.country === c;
-        return `<button type="button" onclick="setLBCountry('${escapeHtml(c).replace(/'/g, "\\'")}')"
+        return `<button type="button" data-act="lb-country-chip" data-arg="${escapeHtml(c)}"
           class="px-3 py-1.5 text-xs font-semibold rounded-3xl border transition-colors ${on ? 'border-violet-400/50 bg-violet-500/15 text-violet-200' : 'border-white/10 text-slate-300 hover:bg-white/5'}"
           aria-pressed="${on}">
           <span class="mr-1">${FLAGS[c] || '🌍'}</span>${escapeHtml(c)}
@@ -1809,7 +1867,7 @@
       if (p.avatar_url && id) {
         return `<img src="${escapeHtml(getAvatarUrl(id, p.avatar_url))}" alt="" loading="lazy"
                      style="width:100%;height:100%;object-fit:cover"
-                     onerror="this.style.display='none';this.parentNode.textContent='${init}'">`;
+                     data-fb="${init}">`;
       }
       return init;
     }
@@ -2004,7 +2062,7 @@
           return `<span class="px-3 py-1.5 text-xs text-slate-600 select-none">${label}</span>`;
         }
         const active = opts.active;
-        return `<button type="button" onclick="lbGoToPage(${target})" ${active ? 'aria-current="page"' : ''}
+        return `<button type="button" data-act="lb-page" data-arg="${target}" ${active ? 'aria-current="page"' : ''}
           class="px-3 py-1.5 text-xs font-semibold rounded-2xl border transition-colors ${active
             ? 'border-violet-400/50 bg-violet-500/15 text-violet-200'
             : 'border-white/10 text-slate-300 hover:bg-white/5'}">${label}</button>`;
@@ -2118,16 +2176,18 @@
         try{ av = lbAvatarHtml(p, 32); }catch(e){ var init=(p.username||'?').slice(0,2).toUpperCase(); av='<span style="font-family:\'VCR OSD Mono\',monospace">'+init+'</span>'; }
         var bg = rank===1 ? 'linear-gradient(135deg,#fbbf24,#b45309)' : (rank===2? 'linear-gradient(135deg,#e2e8f0,#64748b)' : (rank===3? 'linear-gradient(135deg,#fb923c,#9a3412)' : '#1a1d24'));
         var rankBadge = '<span style="width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-family:\'VCR OSD Mono\',monospace;font-weight:800;font-size:11px;background:'+bg+';color:'+(rank<=3?'#0e0d0e':'#d8d6e2')+';border:1px solid rgba(255,255,255,.08)">'+rank+'</span>';
-        return '<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:#1a1d24;border:1px solid rgba(255,255,255,.06)">'+rankBadge+'<a href="#/u/'+encodeURIComponent(p.username||'')+'" style="width:32px;height:32px;border-radius:8px;overflow:hidden;background:#0e0d0e;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid rgba(255,255,255,.08);text-decoration:none">'+av+'</a><div style="flex:1;min-width:0"><div style="font-family:\'VCR OSD Mono\',monospace;font-size:12px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+'<a href="#/u/'+encodeURIComponent(p.username||'')+'" style="color:#fff;text-decoration:none" onmouseover="this.style.color=\'#c4b5fd\'" onmouseout="this.style.color=\'#fff\'">'+escapeHtml(p.username||'Unknown')+'</a>'+' <span style="color:#9aa0b6;font-size:10px">Lv.'+(p.level||1)+'</span></div><div style="font-size:11px;color:#9aa0b6;font-family:Inter,sans-serif">'+flag+' '+(p.country||'Other')+' • '+parseFloat(p.best_accuracy||0).toFixed(1)+'%</div></div><div style="text-align:right;flex-shrink:0"><div style="font-family:\'VCR OSD Mono\',monospace;font-size:12px;color:#c4b5fd">'+formatUP(p.ultra_points||0)+'</div><div style="font-size:10px;color:#6b7280">'+(p.songs_played||0)+' songs</div></div></div>';
+        return '<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:#1a1d24;border:1px solid rgba(255,255,255,.06)">'+rankBadge+'<a href="#/u/'+encodeURIComponent(p.username||'')+'" style="width:32px;height:32px;border-radius:8px;overflow:hidden;background:#0e0d0e;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid rgba(255,255,255,.08);text-decoration:none">'+av+'</a><div style="flex:1;min-width:0"><div style="font-family:\'VCR OSD Mono\',monospace;font-size:12px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+'<a href="#/u/'+encodeURIComponent(p.username||'')+'" style="color:#fff;text-decoration:none" class=\"fe-link\">'+escapeHtml(p.username||'Unknown')+'</a>'+' <span style="color:#9aa0b6;font-size:10px">Lv.'+(p.level||1)+'</span></div><div style="font-size:11px;color:#9aa0b6;font-family:Inter,sans-serif">'+flag+' '+(p.country||'Other')+' • '+parseFloat(p.best_accuracy||0).toFixed(1)+'%</div></div><div style="text-align:right;flex-shrink:0"><div style="font-family:\'VCR OSD Mono\',monospace;font-size:12px;color:#c4b5fd">'+formatUP(p.ultra_points||0)+'</div><div style="font-size:10px;color:#6b7280">'+(p.songs_played||0)+' songs</div></div></div>';
       }).join('');
     }
-    window.updateHomePreview = updateHomePreview;
 
     async function fetchLB() {
       try {
         if (!allData.length) showLBLoading();
 
-        const r = await fetch(`${SB_URL}/rest/v1/global_leaderboard?select=*`, { headers: lbHeaders() });
+        // Explicit columns on purpose: `select=*` would silently publish any
+        // column someone adds to the view later (the view is readable by anon).
+        const LB_COLUMNS = 'id,username,country,avatar_url,total_score,ultra_points,best_accuracy,songs_played,role,badge,level,created_at';
+        const r = await fetch(`${SB_URL}/rest/v1/global_leaderboard?select=${LB_COLUMNS}`, { headers: lbHeaders() });
 
         if (!r.ok) {
           const errorText = await r.text().catch(function () { return ''; });
@@ -2167,7 +2227,8 @@
       try {
         if (!achData.length) showLBLoading();
 
-        const r = await fetch(`${SB_URL}/rest/v1/achievement_leaderboard?select=*&order=achievement_count.desc&limit=200`, { headers: lbHeaders() });
+        const ACH_COLUMNS = 'player_id,username,avatar_url,role,badge,level,achievement_count,last_unlock_at';
+        const r = await fetch(`${SB_URL}/rest/v1/achievement_leaderboard?select=${ACH_COLUMNS}&order=achievement_count.desc&limit=200`, { headers: lbHeaders() });
 
         if (!r.ok) {
           const errorText = await r.text().catch(function () { return ''; });
@@ -2292,7 +2353,7 @@
     }
     
     async function refreshToken() {
-      const refresh = safeGet('peu_refresh');
+      const refresh = secGet('peu_refresh');
       if (!refresh) return null;
       
       try {
@@ -2305,8 +2366,8 @@
         const d = await r.json();
         
         if (d.access_token) {
-          safeSet('peu_token', d.access_token);
-          safeSet('peu_refresh', d.refresh_token || refresh);
+          secSet('peu_token', d.access_token);
+          secSet('peu_refresh', d.refresh_token || refresh);
           return d.access_token;
         }
       } catch(e) {}
@@ -2314,7 +2375,7 @@
     }
     
     async function getValidToken() {
-      const token = safeGet('peu_token');
+      const token = getToken();
       if (!token) return null;
       
       if (isTokenExpired(token)) {
@@ -2335,7 +2396,7 @@
         return;
       }
       try {
-        const token = safeGet('peu_token');
+        const token = getToken();
         const user = safeGet('peu_user');
         const email = safeGet('peu_email');
         const avatar = safeGet('peu_avatar');
@@ -2397,10 +2458,10 @@
       viewer.id = 'player-viewer';
       viewer.className = 'fixed inset-0 bg-black/70 z-[95] flex items-center justify-center';
       viewer.innerHTML = `
-        <div onclick="event.stopImmediatePropagation()" class="w-full max-w-[320px] mx-4 glass border border-white/10 rounded-3xl overflow-hidden">
+        <div data-modal-box class="w-full max-w-[320px] mx-4 glass border border-white/10 rounded-3xl overflow-hidden">
           <div class="px-5 py-4 flex justify-between items-center border-b border-white/10">
             <div class="font-display text-lg font-semibold">Player Profile</div>
-            <button onclick="document.getElementById('player-viewer').remove()" class="text-xl leading-none text-slate-400 hover:text-white">×</button>
+            <button type="button" data-act="close-player-viewer" aria-label="Close" class="text-xl leading-none text-slate-400 hover:text-white">×</button>
           </div>
           
           <div class="p-5">
@@ -2408,10 +2469,10 @@
             <div class="h-20 w-full rounded-2xl mb-4 flex items-end p-3 bg-gradient-to-r from-violet-700/70 to-indigo-800/60" style="background-size:cover;background-position:center;">
               <div class="flex items-center gap-3 w-full">
                 <div class="w-11 h-11 rounded-2xl overflow-hidden border border-white/20 flex-shrink-0 bg-violet-700 flex items-center justify-center">
-                  ${avatarUrl ? `<img src="${avatarUrl}" style="width:100%;height:100%;object-fit:cover" onerror="this.outerHTML='<span class=\\'font-bold text-lg\\'>${initials}</span>'">` : `<span class="font-bold text-lg">${initials}</span>`}
+                  ${avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" alt="" data-fb="${escapeHtml(initials)}" data-fb-class="font-bold text-lg" style="width:100%;height:100%;object-fit:cover">` : `<span class="font-bold text-lg">${escapeHtml(initials)}</span>`}
                 </div>
                 <div class="min-w-0 flex-1">
-                  <div class="font-bold text-lg leading-tight">${username}</div>
+                  <div class="font-bold text-lg leading-tight">${escapeHtml(username)}</div>
                   <div class="text-xs text-violet-200 flex items-center gap-1">
                     <span>${flag}</span> 
                     <span class="opacity-70">Lv.${lv}</span>
@@ -2594,17 +2655,65 @@
       try { init(); } catch(e) { console.error('Boot failed:', e); }
     };
     
-    // Global helpers for debugging (optional)
-    window.FurtherEngine = {
-      showPage: showPage,
-      fetchLB: fetchLB,
+    // ---------------------------------------------------------------- exports
+    // The single global surface of the site. Feature files (modpacks.js,
+    // admin.js, profile.js) extend this same object.
+    window.FE = Object.assign(window.FE || {}, {
+      // config + helpers
       SB_URL: SB_URL,
       SB_KEY: SB_KEY,
       FLAGS: FLAGS,
-      getAvatarUrl: getAvatarUrl,
-      getBannerUrl: (typeof getBannerUrl!=='undefined'?getBannerUrl:function(id,u){return u;}),
-      profileHref: profileHref,
       escapeHtml: escapeHtml,
-      formatUP: formatUP
-    };
+      formatUP: formatUP,
+      getAvatarUrl: getAvatarUrl,
+      getBannerUrl: getBannerUrl,
+      profileHref: profileHref,
+      getToken: getToken,
+      safeGet: safeGet,
+      // shared state
+      profileRequested: '',
+      // navigation + chrome
+      showPage: showPage,
+      showToast: showToast,
+      toggleMobileNav: toggleMobileNav,
+      closeMobileNav: closeMobileNav,
+      toggleUserMenu: toggleUserMenu,
+      closeUserMenu: closeUserMenu,
+      scrollToDownloads: scrollToDownloads,
+      // auth
+      openModal: openModal,
+      closeModal: closeModal,
+      closeModalOutside: closeModalOutside,
+      switchTab: switchTab,
+      doLogin: doLogin,
+      doRegister: doRegister,
+      doForgot: doForgot,
+      signOut: signOut,
+      // profile editing
+      openProfileSettings: openProfileSettings,
+      closeProfileSettings: closeProfileSettings,
+      closeProfileOutside: closeProfileOutside,
+      saveProfile: saveProfile,
+      handleAvatarFile: handleAvatarFile,
+      handleBannerFile: handleBannerFile,
+      removeAvatar: removeAvatar,
+      removeBanner: removeBanner,
+      checkUsernameAvail: checkUsernameAvail,
+      onUsernameInput: onUsernameInput,
+      // leaderboard
+      fetchLB: fetchLB,
+      updateHomePreview: updateHomePreview,
+      switchLBTab: switchLBTab,
+      setLBCountry: setLBCountry,
+      setLBSort: setLBSort,
+      lbSearch: lbSearch,
+      clearLBSearch: clearLBSearch,
+      clearLBFilters: clearLBFilters,
+      lbResetFilters: lbResetFilters,
+      lbGoToPage: lbGoToPage
+    });
+    // Kept so anything older (bookmarks, console snippets, the in-game client's
+    // docs) that pokes at FurtherEngine.* still resolves.
+    window.FurtherEngine = window.FE;
+  })();
   

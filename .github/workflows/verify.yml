@@ -1,0 +1,44 @@
+name: Verify site
+
+# GitHub Pages serves this repo as-is: no build runs on deploy, so everything
+# generated or checked here has to be committed. This workflow fails the build
+# when:
+#   • assets/css/app.css is stale (src/input.css or the markup changed without
+#     `npm run build`);
+#   • an inline event handler / inline <script> creeps back in (the CSP has
+#     script-src 'self', so those would silently stop working);
+#   • a data-act value in the markup has no handler in assets/js/actions.js;
+#   • a `select=*` query returns (the public views must name their columns);
+#   • index.html references a file that does not exist.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm ci || npm install
+
+      - name: Rebuild Tailwind CSS
+        run: npm run build
+
+      - name: Fail if assets/css/app.css is stale
+        run: |
+          if ! git diff --quiet -- assets/css/app.css; then
+            echo "::error::assets/css/app.css is out of date. Run 'npm run build' and commit the result."
+            git diff --stat -- assets/css/app.css
+            exit 1
+          fi
+          echo "CSS is up to date."
+
+      - name: Static guards (CSP, delegated handlers, column lists, assets)
+        run: npm run check

@@ -1,13 +1,8 @@
 /* Further Engine — PURE BLACK dark theme (sniro.boo inspired)
    Keeps Tailwind utilities from app.css, but overrides layout/colors to pure black
    + VCR font for headings + Further purple accent */
-@font-face{
-  font-family:'VCR OSD Mono';
-  src:url('../fonts/vcr.ttf') format('truetype');
-  font-display:swap;
-  font-weight:400;
-  font-style:normal;
-}
+/* live status dot in the hero (was an inline <script> injecting this) */
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
 :root{
   --background-color:#000000;
   --background-image:none;
@@ -671,11 +666,20 @@ tbody tr:hover{
   transition:transform .22s ease, border-color .22s ease, background .22s ease;
 }
 .faq-item:hover{ transform:translateY(-1px); border-color:rgba(255,255,255,.10); background:#0f0f0f; }
+/* FAQ — native <details>, no JS needed to open/close */
 .faq-item summary{
   transition:color .2s ease;
+  list-style:none;
 }
+.faq-item summary::-webkit-details-marker,
+.faq-item summary::marker{ display:none; content:''; }
 .faq-item summary:hover{ color:#c4b5fd; }
 .faq-item summary i{ transition:transform .32s cubic-bezier(.34,1.56,.64,1); }
+.faq-item[open] summary i{ transform:rotate(180deg); }
+.faq-item[open]{ border-color:rgba(139,92,246,.28); }
+.faq-answer{ animation:faqIn .28s ease both; }
+@keyframes faqIn{ from{opacity:0; transform:translateY(-4px)} to{opacity:1; transform:none} }
+@media (prefers-reduced-motion: reduce){ .faq-answer{ animation:none; } }
 
 /* Leaderboard podium hover already done, add shimmer to gold */
 .podium-card-fe.gold:hover{ box-shadow:0 16px 32px rgba(251,191,36,.18), 0 0 0 1px rgba(251,191,36,.18) inset; }
@@ -749,3 +753,8 @@ button, a, select, [onclick], [role="button"]{ cursor:pointer; }
 }
 #profile-up,#profile-acc,#profile-songs,#profile-level,#profile-ach,#profile-rank-big{transition:transform .25s ease}
 #profile-up:hover,#profile-acc:hover,#profile-songs:hover,#profile-level:hover{transform:translateY(-1px)}
+
+/* leaderboard preview link: was an inline onmouseover handler, now CSS */
+.fe-link{ transition:color .18s ease; }
+.fe-link:hover{ color:#c4b5fd !important; }
+.ux-press{ transform:scale(.985); }
