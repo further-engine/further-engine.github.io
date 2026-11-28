@@ -344,10 +344,26 @@
     function switchTab(t) {
       const loginForm = document.getElementById('mform-login');
       const regForm = document.getElementById('mform-reg');
-      
+      const verifyForm = document.getElementById('mform-verify');
+      const tabs = document.getElementById('auth-tabs');
+
       const loginTab = document.getElementById('mtab-login');
       const regTab = document.getElementById('mtab-reg');
-      
+
+      // The verification step is not a tab: hide the tab strip while it is open.
+      if (t === 'verify') {
+        if (verifyForm) verifyForm.classList.remove('hidden');
+        loginForm.classList.add('hidden');
+        regForm.classList.add('hidden');
+        if (tabs) tabs.classList.add('hidden');
+        document.getElementById('l-err').textContent = '';
+        document.getElementById('r-err').textContent = '';
+        document.getElementById('r-ok').textContent = '';
+        return;
+      }
+      if (verifyForm) verifyForm.classList.add('hidden');
+      if (tabs) tabs.classList.remove('hidden');
+
       if (t === 'login') {
         loginForm.classList.remove('hidden');
         regForm.classList.add('hidden');
@@ -561,52 +577,27 @@
         const ld = await lr.json();
         
         if (!ld.access_token) {
+          // Unconfirmed address is the one case worth naming: the account exists
+          // and the visitor needs a code to get in.
+          const code = ld.error_code || (ld.error && ld.error.code) || '';
+          const msg = ld.error_description || ld.msg || '';
+          if (code === 'email_not_confirmed' || /not confirmed/i.test(msg)) {
+            btn.disabled = false;
+            btn.innerHTML = 'SIGN IN';
+            openVerifyStep(email, 'This address is not verified yet — enter the code from the e-mail.');
+            return;
+          }
           // Don't reveal whether the email exists or password is wrong
-          errEl.textContent = ld.error_description || ld.msg || 'Invalid email or password.';
+          errEl.textContent = msg || 'Invalid email or password.';
           btn.disabled = false;
           btn.innerHTML = 'SIGN IN';
           return;
         }
         
-        const uid = ld.user?.id || '';
-        const emailFromAuth = ld.user?.email || email;
-        
-        // Pull public profile (no email exposed) from public_profiles view using auth token
-        let avatarFilename = null, bannerFilename = null, username = emailFromAuth.split('@')[0], country = null;
-        try {
-          const pr = await fetch(`${SB_URL}/rest/v1/public_profiles?select=username,country,avatar_url,banner_url&id=eq.${uid}`, {
-            headers: {
-              'apikey': SB_KEY,
-              'Accept': 'application/json',
-              'Authorization': 'Bearer ' + ld.access_token
-            }
-          });
-          const pd = await pr.json();
-          if (Array.isArray(pd) && pd[0]) {
-            username = pd[0].username || username;
-            country = pd[0].country || null;
-            avatarFilename = pd[0].avatar_url || null;
-            bannerFilename = pd[0].banner_url || null;
-          }
-        } catch(e){}
-        
-        const avatarUrl = (avatarFilename && uid) ? getAvatarUrl(uid, avatarFilename) : null;
-        const bannerUrl = (bannerFilename && uid) ? getBannerUrl(uid, bannerFilename) : null;
-        
-        // Save state
-        secSet('peu_token', ld.access_token);
-        secSet('peu_refresh', ld.refresh_token || '');
-        safeSet('peu_user', username);
-        safeSet('peu_email', emailFromAuth);
-        safeSet('peu_uid', uid);
-        safeSet('peu_country', country || '');
-        
-        if (avatarUrl) safeSet('peu_avatar', avatarUrl); else safeRemove('peu_avatar');
-        if (bannerUrl) safeSet('peu_banner', bannerUrl); else safeRemove('peu_banner');
-        
-        setLoggedIn(username, emailFromAuth, avatarUrl, bannerUrl);
+        // Session storage + public-profile mirror live in establishSession().
+        await establishSession(ld.access_token, ld.refresh_token || '', ld.user || { email: email });
         closeModal();
-        showToast('Welcome back, ' + String(username || '').slice(0, 32) + '!', 'ok');
+        showToast('Welcome back, ' + String(safeGet('peu_user') || 'player').slice(0, 32) + '!', 'ok');
         
       } catch(e) {
         errEl.textContent = 'Connection error. Please try again.';
@@ -617,6 +608,160 @@
       }
     }
     
+    // ===================== EMAIL VERIFICATION =====================
+    // The project now requires a confirmed address before sign-in. Supabase can
+    // deliver either a code (entered here) or a link (handled by
+    // consumeAuthRedirect below); both end in establishSession().
+    let pendingVerifyEmail = '';
+
+    // Stores the session and mirrors the profile into local state. Used by
+    // password login, code verification and the e-mail link redirect.
+    async function establishSession(accessToken, refreshToken, user) {
+      if (!accessToken || !user) return false;
+      const uid = user.id || '';
+      const emailFromAuth = user.email || '';
+      const meta = user.user_metadata || {};
+      let username = meta.username || emailFromAuth.split('@')[0];
+      let country = meta.country || null;
+      let avatarFilename = null, bannerFilename = null;
+
+      // Public profile only — the view has no e-mail column at all.
+      try {
+        const pr = await feFetch(`${SB_URL}/rest/v1/public_profiles?select=username,country,avatar_url,banner_url&id=eq.${uid}`, {
+          headers: { 'apikey': SB_KEY, 'Accept': 'application/json', 'Authorization': 'Bearer ' + accessToken }
+        });
+        const pd = await pr.json();
+        if (Array.isArray(pd) && pd[0]) {
+          username = pd[0].username || username;
+          country = pd[0].country || null;
+          avatarFilename = pd[0].avatar_url || null;
+          bannerFilename = pd[0].banner_url || null;
+        }
+      } catch (e) {}
+
+      const avatarUrl = (avatarFilename && uid) ? getAvatarUrl(uid, avatarFilename) : null;
+      const bannerUrl = (bannerFilename && uid) ? getBannerUrl(uid, bannerFilename) : null;
+
+      secSet('peu_token', accessToken);
+      secSet('peu_refresh', refreshToken || '');
+      safeSet('peu_user', username);
+      safeSet('peu_email', emailFromAuth);
+      safeSet('peu_uid', uid);
+      safeSet('peu_country', country || '');
+      if (avatarUrl) safeSet('peu_avatar', avatarUrl); else safeRemove('peu_avatar');
+      if (bannerUrl) safeSet('peu_banner', bannerUrl); else safeRemove('peu_banner');
+
+      setLoggedIn(username, emailFromAuth, avatarUrl, bannerUrl);
+      return true;
+    }
+
+    function openVerifyStep(email, note) {
+      pendingVerifyEmail = String(email || '').trim();
+      const mailEl = document.getElementById('v-email');
+      if (mailEl) mailEl.textContent = pendingVerifyEmail || 'your address';
+      switchTab('verify');
+      const ok = document.getElementById('v-ok');
+      const err = document.getElementById('v-err');
+      if (err) err.textContent = '';
+      if (ok) ok.textContent = note || '';
+      const code = document.getElementById('v-code');
+      if (code) { code.value = ''; setTimeout(function () { code.focus(); }, 80); }
+    }
+
+    async function doVerifyEmail() {
+      const codeEl = document.getElementById('v-code');
+      const errEl = document.getElementById('v-err');
+      const okEl = document.getElementById('v-ok');
+      const btn = document.getElementById('v-btn');
+      const token = ((codeEl && codeEl.value) || '').replace(/\D/g, '');
+      const email = pendingVerifyEmail;
+
+      errEl.textContent = ''; okEl.textContent = '';
+      if (!email) { errEl.textContent = 'E-mail missing — please sign in again.'; return; }
+      if (token.length < 4) { errEl.textContent = 'Enter the code from the e-mail.'; return; }
+
+      btn.disabled = true; btn.textContent = 'VERIFYING...';
+      try {
+        const r = await feFetch(`${SB_URL}/auth/v1/verify`, {
+          method: 'POST',
+          headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'signup', email: email, token: token })
+        });
+        const d = await r.json().catch(function () { return {}; });
+        if (!d.access_token) {
+          const msg = d.error_description || d.msg || d.error || '';
+          errEl.textContent = /expired|invalid|token/i.test(msg)
+            ? 'That code is wrong or expired. Request a new one.'
+            : (msg || 'Verification failed. Please try again.');
+          return;
+        }
+        const done = await establishSession(d.access_token, d.refresh_token, d.user || { email: email });
+        if (done) {
+          closeModal();
+          showToast('E-mail verified — welcome to Further Engine!', 'ok');
+        }
+      } catch (e) {
+        errEl.textContent = 'Connection error. Please try again.';
+      } finally {
+        btn.disabled = false; btn.textContent = 'VERIFY';
+      }
+    }
+
+    async function doResendVerification() {
+      const errEl = document.getElementById('v-err');
+      const okEl = document.getElementById('v-ok');
+      const btn = document.getElementById('v-resend');
+      if (!pendingVerifyEmail) { errEl.textContent = 'E-mail missing — please sign in again.'; return; }
+      errEl.textContent = ''; okEl.textContent = '';
+      const label = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Sending...';
+      try {
+        const r = await feFetch(`${SB_URL}/auth/v1/resend`, {
+          method: 'POST',
+          headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'signup', email: pendingVerifyEmail })
+        });
+        if (r.ok) {
+          okEl.textContent = 'New code sent — check your inbox.';
+        } else {
+          const d = await r.json().catch(function () { return {}; });
+          errEl.textContent = d.msg || d.error_description || 'Could not resend. Try again in a minute.';
+        }
+      } catch (e) {
+        errEl.textContent = 'Connection error. Please try again.';
+      } finally {
+        btn.disabled = false; btn.textContent = label;
+      }
+    }
+
+    // Supabase sends the confirmation link to SITE_URL with the session in the
+    // hash. Without this the visitor landed on a route called "access_token".
+    async function consumeAuthRedirect() {
+      const raw = window.location.hash || '';
+      if (raw.indexOf('access_token=') === -1 && raw.indexOf('error_description=') === -1) return;
+      const params = new URLSearchParams(raw.replace(/^#/, ''));
+      const cleanUrl = function () {
+        try { history.replaceState(null, '', window.location.pathname + window.location.search + '#/home'); } catch (e) {}
+      };
+      const errDesc = params.get('error_description') || params.get('error');
+      if (errDesc) {
+        cleanUrl();
+        showToast(String(errDesc).replace(/\+/g, ' '), 'error');
+        return;
+      }
+      const at = params.get('access_token');
+      const rt = params.get('refresh_token') || '';
+      if (!at) return;
+      cleanUrl();
+      try {
+        const ur = await feFetch(`${SB_URL}/auth/v1/user`, { headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + at } });
+        const user = await ur.json();
+        if (await establishSession(at, rt, user)) {
+          showToast('E-mail verified — welcome to Further Engine!', 'ok');
+        }
+      } catch (e) { /* expired link: nothing to do */ }
+    }
+
     // ===================== FORGOT PASSWORD =====================
     async function doForgot() {
       const email = document.getElementById('l-user').value.trim();
@@ -696,32 +841,37 @@
           body: JSON.stringify({ 
             email, 
             password: pass, 
-            data: { username: user, country } 
+            data: { username: user, country },
+            gotrue_meta_security: {},
+            email_redirect_to: window.location.origin + window.location.pathname + '#/home'
           })
         });
         
         const d = await r.json();
         
-        if (d.id || d.access_token) {
-          okEl.textContent = '✓ Account created successfully! You can now sign in.';
-          
-          if (d.access_token) {
-            secSet('peu_token', d.access_token);
-            safeSet('peu_user', user);
-            safeSet('peu_email', email);
-            safeSet('peu_uid', d.user?.id || d.id || '');
-            
-            setLoggedIn(user, email, null, null);
-            showToast(`Welcome to Further Engine, ${user}!`, 'ok');
-            setTimeout(() => {
-              closeModal();
-            }, 1300);
-          } else {
-            setTimeout(() => switchTab('login'), 1500);
-          }
+        // With confirmations off Supabase returns a session straight away; with
+        // them on it returns the user object only, and the account stays locked
+        // until the code from the e-mail is entered.
+        const signupError = d.msg || d.error_description || d.error || '';
+
+        if (signupError) {
+          errEl.textContent = /already (been )?registered|already exists/i.test(signupError)
+            ? 'This e-mail is already registered — sign in instead.'
+            : (/sending|smtp|mail/i.test(signupError)
+                ? 'We could not send the confirmation e-mail. Please try again shortly.'
+                : signupError);
+        } else if (d.access_token) {
+          await establishSession(d.access_token, d.refresh_token || '', d.user || { email, user_metadata: { username: user, country } });
+          showToast(`Welcome to Further Engine, ${user}!`, 'ok');
+          setTimeout(() => { closeModal(); }, 1100);
+        } else if (Array.isArray(d.identities) && d.identities.length === 0) {
+          // Obfuscated duplicate: the address exists, so no mail is sent.
+          errEl.textContent = 'This e-mail is already registered — sign in instead.';
+          setTimeout(() => switchTab('login'), 1800);
+        } else if (d.id || d.user) {
+          openVerifyStep(email, 'Account created. Enter the code we just e-mailed you to finish.');
         } else {
-          const msg = d.msg || d.error_description || d.error || 'Registration failed.';
-          errEl.textContent = msg.includes('already registered') ? 'This email is already registered.' : msg;
+          errEl.textContent = 'Registration failed. Please try again.';
         }
         
       } catch(e) {
@@ -2748,6 +2898,9 @@
     function boot() {
       if (boot.done) return;
       boot.done = true;
+      // Confirmation links land on SITE_URL with the session in the hash; clear
+      // it before the router reads location.hash as a page name.
+      try { consumeAuthRedirect(); } catch (e) {}
       try { init(); } catch (e) { console.error('Boot failed:', e); }
     }
     if (document.readyState === 'complete') boot();
@@ -2830,6 +2983,9 @@
       doLogin: doLogin,
       doRegister: doRegister,
       doForgot: doForgot,
+      doVerifyEmail: doVerifyEmail,
+      doResendVerification: doResendVerification,
+      openVerifyStep: openVerifyStep,
       signOut: signOut,
       // profile editing
       openProfileSettings: openProfileSettings,

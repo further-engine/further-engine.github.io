@@ -56,6 +56,8 @@
     'login':               () => call('doLogin', []),
     'register':            () => call('doRegister', []),
     'forgot':              () => call('doForgot', []),
+    'verify-email':        () => call('doVerifyEmail', []),
+    'resend-verification': () => call('doResendVerification', []),
     'close-modal-outside': (el, e) => {
       // Only the backdrop itself closes the dialog — clicks inside the card
       // bubble up to the overlay and must be ignored.
