@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Further Engine — Doğrulama Kodunuz</title>
+<style type="text/css">
+  /* Site fontu. Apple Mail / iOS Mail @font-face destekler ve VCR'yi gerçekten
+     yükler; Gmail ve Outlook bu bloğu atar ve aşağıdaki yedek yığını kullanır.
+     Bu yüzden başlık görseli (wordmark) fontu zaten içinde taşır. */
+  @font-face {
+    font-family: 'VCR OSD Mono';
+    src: url('https://further-engine.github.io/assets/fonts/vcr.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+  }
+  body { -webkit-font-smoothing: antialiased; }
+</style>
+</head>
+<!--
+  Further Engine · "Confirm signup" e-posta şablonu — site tasarımıyla aynı dil
+  Yapıştır: Supabase Dashboard → Authentication → Emails → Templates → Confirm signup
+  Subject : Further Engine: Doğrulama Kodunuz
+  Değişken: {{ .Token }} (8 hane) · {{ .ConfirmationURL }} (tek tık linki)
+  Görseller: sitedeki gerçek logo dosyaları (GitHub Pages'te canlı)
+             https://further-engine.github.io/assets/img/wordmark.png  (FURTHER ENGINE)
+             https://further-engine.github.io/assets/img/icon.png      (uygulama ikonu)
+  Fontlar : Site fontu VCR OSD Mono @font-face ile (Apple Mail/iOS yükler); diğer
+            istemciler Courier'a düşer. Başlık görsel olduğu için logo her yerde
+            sitenin kendi fontuyla görünür. Gövde: sitenin sistem yazı tipi yığını.
+  Renkler : #000 zemin, #0f0f0f panel, #c4b5fd / #8b5cf6 aksan, beyaz birincil buton.
+-->
+<body style="margin:0;padding:0;background-color:#000000;">
+<!-- gelen kutusu önizlemesi -->
+<div style="display:none;font-size:1px;color:#000000;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">Kodun: {{ .Token }} — 60 dakika geçerli.</div>
+
+<table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000" style="background-color:#000000;padding:36px 12px;">
+  <tr>
+    <td align="center">
+
+      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;">
+
+        <!-- ===== ÜST BAR — sitenin top bar'ı: ikon + FURTHER ENGINE wordmark ===== -->
+        <tr>
+          <td align="center" style="padding:0 0 12px 0;">
+            <table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
+              <tr>
+                <td valign="middle" style="padding-right:10px;">
+                  <img src="https://further-engine.github.io/assets/img/icon.png" width="40" height="40" alt="Further Engine"
+                       style="display:block;width:40px;height:40px;border:1px solid #1f1f1f;border-radius:10px;background-color:#000000;">
+                </td>
+                <td valign="middle">
+                  <a href="https://further-engine.github.io/#/" style="text-decoration:none;">
+                    <img src="https://further-engine.github.io/assets/img/wordmark.png" width="218" height="40" alt="FURTHER ENGINE"
+                         style="display:block;width:218px;height:40px;border:0;outline:none;text-decoration:none;">
+                  </a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:0 0 16px 0;">
+            <span style="display:inline-block;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:10px;font-weight:800;letter-spacing:0.6px;color:#a5b4fc;background-color:#0f0f0f;border:1px solid #1f1f1f;border-radius:999px;padding:3px 9px;">HESAP DOĞRULAMA · ACCOUNT VERIFICATION</span>
+          </td>
+        </tr>
+
+        <!-- hairline: mor → pembe (sitedeki aktif menü çizgisi) -->
+        <tr>
+          <td style="padding:0;">
+            <table width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td height="2" bgcolor="#7c3aed" style="height:2px;line-height:2px;font-size:0;background-image:linear-gradient(90deg,#7c3aed,#ec4899);">&nbsp;</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- ===== KOD PANELİ ===== -->
+        <tr>
+          <td style="padding:26px 0 0 0;">
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0f0f0f" style="background-color:#0f0f0f;border:1px solid #1f1f1f;border-radius:14px;">
+              <tr>
+                <td align="center" style="padding:24px 20px 6px 20px;">
+                  <div style="font-family:'VCR OSD Mono','Courier New',Courier,monospace;font-size:10px;letter-spacing:3px;color:#c4b5fd;">// DOĞRULAMA KODU</div>
+                </td>
+              </tr>
+              <tr>
+                <td align="center" style="padding:10px 20px 0 20px;">
+                  <div style="font-family:'VCR OSD Mono','Courier New',Courier,monospace;font-size:34px;font-weight:bold;line-height:1.15;color:#ffffff;letter-spacing:12px;white-space:nowrap;">{{ .Token }}</div>
+                </td>
+              </tr>
+              <tr>
+                <td align="center" style="padding:14px 20px 24px 20px;">
+                  <div style="font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#8b8b9e;">60 dakika geçerli · expires in 60 minutes</div>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- ===== TR ===== -->
+        <tr>
+          <td style="padding:22px 2px 0 2px;">
+            <div style="font-family:'VCR OSD Mono','Courier New',Courier,monospace;font-size:10px;letter-spacing:3px;color:#c4b5fd;padding-bottom:8px;">// TÜRKÇE</div>
+            <div style="font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.75;color:#e8e6f0;">
+              Hoş geldin! Further Engine hesabını aktifleştirmek için yukarıdaki kodu siteye gir.
+            </div>
+          </td>
+        </tr>
+
+        <!-- ===== EN ===== -->
+        <tr>
+          <td style="padding:16px 2px 0 2px;">
+            <div style="font-family:'VCR OSD Mono','Courier New',Courier,monospace;font-size:10px;letter-spacing:3px;color:#6b7280;padding-bottom:8px;">// ENGLISH</div>
+            <div style="font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.75;color:#9ca3af;">
+              Welcome! Enter the code above on the website to activate your Further Engine account.
+            </div>
+          </td>
+        </tr>
+
+        <!-- ===== TEK TIK LİNKİ (beyaz birincil buton) ===== -->
+        <tr>
+          <td style="padding:26px 0 0 0;">
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0f0f0f" style="background-color:#0f0f0f;border:1px solid #1f1f1f;border-radius:14px;">
+              <tr>
+                <td align="center" style="padding:22px 20px;">
+                  <div style="font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.7;color:#9ca3af;padding-bottom:16px;">
+                    Kodu girmek yerine tek tıkla doğrulamak istersen<br>
+                    <span style="color:#6b7280;">Or verify with a single click instead</span>
+                  </div>
+                  <table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
+                    <tr>
+                      <td align="center" bgcolor="#ffffff" style="background-color:#ffffff;border-radius:10px;">
+                        <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:13px 26px;font-family:'VCR OSD Mono','Courier New',Courier,monospace;font-size:13px;font-weight:bold;letter-spacing:0.5px;color:#000000;text-decoration:none;">HESABIMI DOĞRULA</a>
+                      </td>
+                    </tr>
+                  </table>
+                  <div style="font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:1.7;color:#6b7280;padding-top:16px;">
+                    Buton çalışmazsa bu bağlantıyı tarayıcıya yapıştır:<br>
+                    <span style="color:#c4b5fd;word-break:break-all;">{{ .ConfirmationURL }}</span>
+                  </div>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- ===== ALT BİLGİ ===== -->
+        <tr>
+          <td style="padding:26px 0 0 0;">
+            <table width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr><td height="1" bgcolor="#1a1a1a" style="height:1px;line-height:1px;font-size:0;">&nbsp;</td></tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:18px 8px 0 8px;">
+            <div style="font-family:'VCR OSD Mono','Courier New',Courier,monospace;font-size:11px;letter-spacing:2px;color:#6b7280;">FURTHER ENGINE <span style="color:#374151;">·</span> v1.7.0</div>
+            <div style="font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:1.9;color:#4b5563;padding-top:8px;">
+              Bu e-posta otomatik gönderilmiştir / This e-mail was sent automatically<br>
+              Kodu sen istemediysen hesabında hiçbir değişiklik yapılmadı.<br>
+              <span style="color:#374151;">Not affiliated with ninjamuffin99 or the FNF team</span>
+            </div>
+          </td>
+        </tr>
+
+      </table>
+
+    </td>
+  </tr>
+</table>
+</body>
+</html>
