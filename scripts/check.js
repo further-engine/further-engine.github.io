@@ -72,10 +72,21 @@ for (const file of jsFiles) {
 // ---------------------------------------------------------------- 4. assets
 const refs = new Set();
 for (const m of htmlClean.matchAll(/(?:src|href)="((?!https?:|#|mailto:)[^"]+)"/g)) refs.add(m[1]);
+const versions = new Set();
+const unstamped = [];
 for (const ref of refs) {
   if (ref.startsWith('/')) continue;              // 404.html links ("/", "/#/download")
-  if (!exists(ref)) fail(`index.html references a missing file: ${ref}`);
+  const [file, query] = ref.split('?');
+  if (!exists(file)) fail(`index.html references a missing file: ${file}`);
+  const v = (query || '').match(/^v=([A-Za-z0-9._-]+)$/);
+  if (v) versions.add(v[1]);
+  // Scripts and stylesheets must be cache-busted together: a stale actions.js
+  // next to a fresh index.html is what produced "unknown data-act" in the wild.
+  else if (/^assets\/(css|js)\//.test(file)) unstamped.push(file);
 }
+if (versions.size > 1) fail(`asset URLs use different ?v= values: ${[...versions].join(', ')} — bump them together`);
+if (unstamped.length) fail(`asset without a ?v= cache-buster: ${[...new Set(unstamped)].join(', ')}`);
+if (versions.size === 1) notes.push(`asset version: ${[...versions][0]}`);
 
 // ---------------------------------------------------------------- 5. CSP
 const csp = (html.match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/) || [])[1] || '';
