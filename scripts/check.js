@@ -88,6 +88,23 @@ if (versions.size > 1) fail(`asset URLs use different ?v= values: ${[...versions
 if (unstamped.length) fail(`asset without a ?v= cache-buster: ${[...new Set(unstamped)].join(', ')}`);
 if (versions.size === 1) notes.push(`asset version: ${[...versions][0]}`);
 
+// ------------------------------------------- 4b. e-posta şablonu görselleri
+// The Supabase template lives outside index.html but still points at files in
+// this repo (served by Pages). A renamed asset would silently break the mail.
+const mailDir = path.join(ROOT, 'email-templates');
+if (fs.existsSync(mailDir)) {
+  for (const f of fs.readdirSync(mailDir).filter(n => n.endsWith('.html'))) {
+    const tpl = fs.readFileSync(path.join(mailDir, f), 'utf8');
+    const urls = [...tpl.matchAll(/https:\/\/further-engine\.github\.io\/(assets\/[^"'\s)]+)/g)].map(m => m[1].split('?')[0]);
+    for (const u of new Set(urls)) {
+      if (!exists(u)) fail(`email-templates/${f} points at a missing file: ${u}`);
+    }
+    if (!/\{\{ \.Token \}\}|\{\{ \.ConfirmationURL \}\}/.test(tpl)) {
+      fail(`email-templates/${f} has no {{ .Token }} / {{ .ConfirmationURL }} placeholder`);
+    }
+  }
+}
+
 // ---------------------------------------------------------------- 5. CSP
 const csp = (html.match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/) || [])[1] || '';
 if (!csp) fail('index.html has no Content-Security-Policy meta tag');

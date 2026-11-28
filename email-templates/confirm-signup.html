@@ -29,6 +29,9 @@
             istemciler Courier'a düşer. Başlık görsel olduğu için logo her yerde
             sitenin kendi fontuyla görünür. Gövde: sitenin sistem yazı tipi yığını.
   Renkler : #000 zemin, #0f0f0f panel, #c4b5fd / #8b5cf6 aksan, beyaz birincil buton.
+  Etiketler: // DOĞRULAMA KODU, // TÜRKÇE, // ENGLISH ve altbilgi markası VCR ile
+            üretilmiş PNG (assets/img/mail/). Gmail @font-face yüklemediği için
+            sabit yazılar görsel; kalan mono metinler VCR -> sistem mono yığınına düşer.
 -->
 <body style="margin:0;padding:0;background-color:#000000;">
 <!-- gelen kutusu önizlemesi -->
@@ -82,12 +85,12 @@
             <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0f0f0f" style="background-color:#0f0f0f;border:1px solid #1f1f1f;border-radius:14px;">
               <tr>
                 <td align="center" style="padding:24px 20px 6px 20px;">
-                  <div style="font-family:'VCR OSD Mono','Courier New',Courier,monospace;font-size:10px;letter-spacing:3px;color:#c4b5fd;">// DOĞRULAMA KODU</div>
+                  <img src="https://further-engine.github.io/assets/img/mail/label-dogrulama.png" width="153" height="10" alt="// DOĞRULAMA KODU" style="display:block;border:0;outline:none;text-decoration:none;width:153px;height:10px;margin:0 auto;">
                 </td>
               </tr>
               <tr>
                 <td align="center" style="padding:10px 20px 0 20px;">
-                  <div style="font-family:'VCR OSD Mono','Courier New',Courier,monospace;font-size:34px;font-weight:bold;line-height:1.15;color:#ffffff;letter-spacing:12px;white-space:nowrap;">{{ .Token }}</div>
+                  <div style="font-family:'VCR OSD Mono',ui-monospace,'SF Mono',Menlo,Consolas,'Courier New',monospace;font-size:34px;font-weight:bold;line-height:1.15;color:#ffffff;letter-spacing:12px;white-space:nowrap;">{{ .Token }}</div>
                 </td>
               </tr>
               <tr>
@@ -102,7 +105,7 @@
         <!-- ===== TR ===== -->
         <tr>
           <td style="padding:22px 2px 0 2px;">
-            <div style="font-family:'VCR OSD Mono','Courier New',Courier,monospace;font-size:10px;letter-spacing:3px;color:#c4b5fd;padding-bottom:8px;">// TÜRKÇE</div>
+            <img src="https://further-engine.github.io/assets/img/mail/label-dogrulama-tr.png" width="81" height="10" alt="// TÜRKÇE" style="display:block;border:0;outline:none;text-decoration:none;width:81px;height:10px;margin-bottom:8px;">
             <div style="font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.75;color:#e8e6f0;">
               Hoş geldin! Further Engine hesabını aktifleştirmek için yukarıdaki kodu siteye gir.
             </div>
@@ -112,7 +115,7 @@
         <!-- ===== EN ===== -->
         <tr>
           <td style="padding:16px 2px 0 2px;">
-            <div style="font-family:'VCR OSD Mono','Courier New',Courier,monospace;font-size:10px;letter-spacing:3px;color:#6b7280;padding-bottom:8px;">// ENGLISH</div>
+            <img src="https://further-engine.github.io/assets/img/mail/label-english.png" width="90" height="10" alt="// ENGLISH" style="display:block;border:0;outline:none;text-decoration:none;width:90px;height:10px;margin-bottom:8px;">
             <div style="font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.75;color:#9ca3af;">
               Welcome! Enter the code above on the website to activate your Further Engine account.
             </div>
@@ -132,7 +135,7 @@
                   <table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
                     <tr>
                       <td align="center" bgcolor="#ffffff" style="background-color:#ffffff;border-radius:10px;">
-                        <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:13px 26px;font-family:'VCR OSD Mono','Courier New',Courier,monospace;font-size:13px;font-weight:bold;letter-spacing:0.5px;color:#000000;text-decoration:none;">HESABIMI DOĞRULA</a>
+                        <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:13px 26px;font-family:'VCR OSD Mono',ui-monospace,'SF Mono',Menlo,Consolas,'Courier New',monospace;font-size:13px;font-weight:bold;letter-spacing:0.5px;color:#000000;text-decoration:none;">HESABIMI DOĞRULA</a>
                       </td>
                     </tr>
                   </table>
@@ -156,7 +159,7 @@
         </tr>
         <tr>
           <td align="center" style="padding:18px 8px 0 8px;">
-            <div style="font-family:'VCR OSD Mono','Courier New',Courier,monospace;font-size:11px;letter-spacing:2px;color:#6b7280;">FURTHER ENGINE <span style="color:#374151;">·</span> v1.7.0</div>
+            <img src="https://further-engine.github.io/assets/img/mail/brand-footer.png" width="200" height="11" alt="FURTHER ENGINE - v1.7.0" style="display:block;border:0;outline:none;text-decoration:none;width:200px;height:11px;margin:0 auto 8px auto;">
             <div style="font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:1.9;color:#4b5563;padding-top:8px;">
               Bu e-posta otomatik gönderilmiştir / This e-mail was sent automatically<br>
               Kodu sen istemediysen hesabında hiçbir değişiklik yapılmadı.<br>
