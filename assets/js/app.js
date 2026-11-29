@@ -531,6 +531,80 @@
       }
     }
 
+    // ---- Referral codes -----------------------------------------------------
+    function feRefCode() {
+      try { return (localStorage.getItem('fe_ref_code') || '').trim(); } catch (e) { return ''; }
+    }
+    function feSaveRefCode(v) {
+      try { if (v) localStorage.setItem('fe_ref_code', v); } catch (e) { /* ignore */ }
+    }
+    async function feCheckRefCode(code) {
+      if (!code) return null;
+      try {
+        var r = await fetch(`${SB_URL}/rest/v1/rpc/check_referral_code`, {
+          method: 'POST',
+          headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_code: code })
+        });
+        if (!r.ok) return null;
+        var d = await r.json();
+        return !!(d && d.valid);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // Redeems the stored code once the account is verified. Never blocks the session.
+    async function feRedeemReferral() {
+      var code = feRefCode();
+      var token = getToken();
+      if (!code || !token) return;
+      try {
+        var r = await fetch(`${SB_URL}/rest/v1/rpc/redeem_referral`, {
+          method: 'POST',
+          headers: {
+            'apikey': SB_KEY,
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ p_code: code })
+        });
+        var d = await r.json().catch(function () { return {}; });
+        if (d && d.ok) {
+          try { localStorage.removeItem('fe_ref_code'); } catch (e) { /* ignore */ }
+          if (typeof showToast === 'function') {
+            showToast(d.rewarded ? ('Referral applied — +' + d.amount + ' UP') : 'Referral code registered', 'ok');
+          }
+        }
+      } catch (e) {
+        // keep the code for the next visit
+      }
+    }
+
+    // Live validity hint on the signup field.
+    document.addEventListener('input', function (ev) {
+      var el = ev.target;
+      if (!el || el.id !== 'r-ref') return;
+      var hint = document.getElementById('r-ref-hint');
+      if (!hint) return;
+      var v = (el.value || '').trim().toUpperCase();
+      if (!v) { hint.textContent = ''; return; }
+      hint.textContent = 'Checking…';
+      hint.style.color = '#94a3b8';
+      feCheckRefCode(v).then(function (ok) {
+        if (!el.value.trim()) { hint.textContent = ''; return; }
+        if (ok === true) {
+          hint.textContent = '✓ Valid code';
+          hint.style.color = '#34d399';
+        } else if (ok === false) {
+          hint.textContent = '✗ Code not found';
+          hint.style.color = '#f87171';
+        } else {
+          hint.textContent = '';
+        }
+      });
+    });
+
     // Asks the backend whether this connection may create another account.
     // Fails OPEN: a network error, a missing RPC or an unreadable IP must
     // never stop a legitimate player from registering.
@@ -558,6 +632,9 @@
 
       // Bind this browser to the account (one account per device). Fire and forget.
       setTimeout(feBindDevice, 0);
+
+      // Redeem a stored referral code once this account is verified. Fire and forget.
+      setTimeout(feRedeemReferral, 0);
 
       // Staff accounts get the Admin tab; the check is re-run server-side.
       setTimeout(function () {
@@ -1027,6 +1104,21 @@
           btn.disabled = false;
           btn.innerHTML = 'CREATE ACCOUNT';
           return;
+        }
+
+        // Referral code (optional): validated here, redeemed server-side once the
+        // address is verified, so an unverified account can never farm UP.
+        const refEl = document.getElementById('r-ref');
+        const refCode = refEl ? refEl.value.trim().toUpperCase() : '';
+        if (refCode) {
+          const refOk = await feCheckRefCode(refCode);
+          if (refOk === false) {
+            errEl.textContent = 'That referral code could not be found.';
+            btn.disabled = false;
+            btn.innerHTML = 'CREATE ACCOUNT';
+            return;
+          }
+          feSaveRefCode(refCode);
         }
 
         // One account per device. The backend repeats this check inside the
