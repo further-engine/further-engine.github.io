@@ -425,6 +425,112 @@
       }
     }
 
+    // ---- One account per device -------------------------------------------
+    // Stable id for this browser (survives reloads, dies with site data) plus a
+    // fingerprint of browser traits (survives clearing site data). The backend
+    // hashes both with sha256 and never stores the raw value.
+    function feDeviceId() {
+      try {
+        var k = 'fe_device_id';
+        var v = localStorage.getItem(k);
+        if (!v || !/^[0-9a-f]{32}$/.test(v)) {
+          var b = new Uint8Array(16);
+          if (window.crypto && crypto.getRandomValues) {
+            crypto.getRandomValues(b);
+          } else {
+            for (var i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+          }
+          v = Array.prototype.map.call(b, function (x) {
+            return ('0' + x.toString(16)).slice(-2);
+          }).join('');
+          localStorage.setItem(k, v);
+        }
+        return v;
+      } catch (e) {
+        return '';
+      }
+    }
+
+    var __feFp = null;
+    function feFingerprint() {
+      if (__feFp) return __feFp;
+      try {
+        var parts = [
+          navigator.userAgent,
+          navigator.language,
+          (navigator.languages || []).join(','),
+          screen.width + 'x' + screen.height + 'x' + (screen.colorDepth || 0),
+          (window.devicePixelRatio || 1).toFixed(2),
+          (Intl.DateTimeFormat().resolvedOptions().timeZone || ''),
+          navigator.hardwareConcurrency || 0,
+          navigator.platform || '',
+          navigator.maxTouchPoints || 0
+        ];
+        try {
+          var c = document.createElement('canvas');
+          c.width = 60; c.height = 20;
+          var x = c.getContext('2d');
+          if (x) {
+            x.textBaseline = 'top';
+            x.font = '11px Arial';
+            x.fillStyle = '#0f0'; x.fillRect(0, 0, 60, 20);
+            x.fillStyle = '#f00'; x.fillText('FE cihaz', 2, 2);
+            parts.push(c.toDataURL().slice(-96));
+          }
+        } catch (e) { /* canvas blocked: the rest still identifies the device */ }
+        var s = parts.join('|'), h = 5381;
+        for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+        __feFp = ('0000000' + h.toString(16)).slice(-8) + s.length.toString(16);
+      } catch (e) {
+        __feFp = '';
+      }
+      return __feFp;
+    }
+
+    // Binds this browser to the logged-in account. Never blocks the session.
+    async function feBindDevice() {
+      var token = getToken();
+      var id = feDeviceId();
+      if (!token || !id) return;
+      try {
+        await fetch(`${SB_URL}/rest/v1/rpc/bind_device`, {
+          method: 'POST',
+          headers: {
+            'apikey': SB_KEY,
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            p_device_id: id,
+            p_fingerprint: feFingerprint(),
+            p_platform: navigator.platform || ''
+          })
+        });
+      } catch (e) {
+        // A signal, not a gate: a network hiccup must never log anyone out.
+      }
+    }
+
+    // Registration gate: does this device already hold an account?
+    // Fails OPEN for the same reason as the IP guard below.
+    async function checkDeviceAllowed() {
+      var id = feDeviceId();
+      if (!id) return { allowed: true };
+      try {
+        var r = await fetch(`${SB_URL}/rest/v1/rpc/can_register_device`, {
+          method: 'POST',
+          headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_device_id: id, p_fingerprint: feFingerprint() })
+        });
+        if (!r.ok) return { allowed: true };
+        var d = await r.json();
+        if (d && typeof d === 'object' && d.allowed === false) return d;
+        return { allowed: true };
+      } catch (e) {
+        return { allowed: true };
+      }
+    }
+
     // Asks the backend whether this connection may create another account.
     // Fails OPEN: a network error, a missing RPC or an unreadable IP must
     // never stop a legitimate player from registering.
@@ -449,6 +555,9 @@
 
       // Log this session's IP (multi-account detection). Fire and forget.
       setTimeout(recordSessionIp, 0);
+
+      // Bind this browser to the account (one account per device). Fire and forget.
+      setTimeout(feBindDevice, 0);
 
       // Staff accounts get the Admin tab; the check is re-run server-side.
       setTimeout(function () {
@@ -920,6 +1029,16 @@
           return;
         }
 
+        // One account per device. The backend repeats this check inside the
+        // signup trigger, so bypassing the client changes nothing.
+        const devGate = await checkDeviceAllowed();
+        if (devGate && devGate.allowed === false) {
+          errEl.textContent = devGate.message || 'This device already has an account.';
+          btn.disabled = false;
+          btn.innerHTML = 'CREATE ACCOUNT';
+          return;
+        }
+
         // Check username availability
         const cr = await fetch(`${SB_URL}/rest/v1/rpc/check_username_available`, {
           method: 'POST',
@@ -944,7 +1063,12 @@
           body: JSON.stringify({ 
             email, 
             password: pass, 
-            data: { username: user, country },
+            data: {
+              username: user,
+              country,
+              device_id: feDeviceId(),
+              fingerprint: feFingerprint()
+            },
             gotrue_meta_security: {},
             email_redirect_to: window.location.origin + window.location.pathname + '#/home'
           })
