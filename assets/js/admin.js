@@ -336,6 +336,79 @@
     }).catch(function (e) { toast('Failed: ' + String(e.message).slice(0, 80), 'err'); });
   };
 
+  // ------------------------------------------------------- admin welcome
+  // Shown exactly once per admin account. "Seen" lives in Postgres
+  // (profiles.admin_welcome_seen), so it survives cache clearing and other
+  // browsers; fe_admin_welcome() decides server-side who qualifies — nothing
+  // here is trusted, and a non-admin calling it just gets {show:false}.
+  var welcomeChecked = false;
+
+  function adminWelcomeCheck() {
+    if (welcomeChecked || !token()) return;
+    welcomeChecked = true;
+    rpc('fe_admin_welcome', {}).then(function (d) {
+      if (!d || d.show !== true) return;
+      showAdminWelcome(String(d.username || ''));
+      rpc('fe_admin_welcome_ack', {}).catch(function () {});
+    }).catch(function () { welcomeChecked = false; });   // retry next boot
+  }
+
+  function feAwKey(e) { if (e.key === 'Escape') closeAdminWelcome(); }
+
+  function closeAdminWelcome() {
+    var ov = document.getElementById('fe-aw-overlay');
+    if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+    document.removeEventListener('keydown', feAwKey);
+  }
+
+  function showAdminWelcome(name) {
+    if (document.getElementById('fe-aw-overlay')) return;
+
+    var ov = document.createElement('div');
+    ov.id = 'fe-aw-overlay';
+    ov.className = 'fe-aw-overlay';
+
+    var card = document.createElement('div');
+    card.className = 'fe-aw-card';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', 'fe-aw-title');
+
+    var tag = document.createElement('div');
+    tag.className = 'fe-aw-tag';
+    tag.textContent = '\u26A1 ADM\u0130N';
+
+    var h = document.createElement('h2');
+    h.id = 'fe-aw-title';
+    h.className = 'fe-aw-title';
+    h.textContent = 'ADM\u0130NL\u0130\u011EE ALINDIN';
+
+    var who = document.createElement('div');
+    who.className = 'fe-aw-name';
+    who.textContent = '/' + (name || 'oyuncu') + '/';
+
+    var p = document.createElement('p');
+    p.className = 'fe-aw-text';
+    p.textContent = 'Admin ara\u00E7lar\u0131n\u0131 admin panelinden kullanabilirsin. ' +
+                    'Ama SametGkTe\'den izin verilmedi\u011Fi s\u00FCrece baz\u0131 i\u015Flemleri yapma.';
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'FunkinButton white fe-aw-btn';
+    btn.textContent = 'ANLADIM';
+    btn.addEventListener('click', closeAdminWelcome);
+
+    card.appendChild(tag);
+    card.appendChild(h);
+    card.appendChild(who);
+    card.appendChild(p);
+    card.appendChild(btn);
+    ov.appendChild(card);
+    document.body.appendChild(ov);
+    document.addEventListener('keydown', feAwKey);
+    setTimeout(function () { try { btn.focus(); } catch (e) {} }, 60);
+  }
+
   // Called after sign-in and on boot: decides whether the Admin tab exists.
   function adminCheckAccess() {
     var links = [document.getElementById('nav-admin'), document.getElementById('nav-admin-mobile')];
@@ -353,6 +426,7 @@
         l.classList.toggle('hidden', !isAdmin);
         if (isAdmin && l.id === 'nav-admin-mobile') l.classList.add('flex');
       });
+      if (isAdmin) adminWelcomeCheck();
       return isAdmin;
     }).catch(function () {
       isAdmin = false;
