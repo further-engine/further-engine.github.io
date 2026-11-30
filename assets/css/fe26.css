@@ -1,0 +1,1004 @@
+/* ============================================================================
+   FURTHER ENGINE — FE26 redesign layer
+   Yeni kimlik: "terminal-editorial". Grafit kanvas, hairline çizgiler,
+   numaralı bölüm başlıkları, asimetrik galeri, asit-lime tek aksan.
+   Koyu varsayılan + açık tema (html[data-theme="light"]).
+   Bu dosya sniro.css'ten SONRA yüklenir; eski tasarımı ezer.
+   ============================================================================ */
+
+/* ---------- 1. TOKENS ---------- */
+:root{
+  color-scheme: dark;
+
+  --bg: #07080a;
+  --bg-soft: #0a0c0f;
+  --surface: #0d0f13;
+  --surface-2: #12151a;
+  --surface-3: #171b21;
+
+  --line: rgba(255,255,255,.075);
+  --line-2: rgba(255,255,255,.14);
+
+  --ink: #eef1f5;
+  --ink-2: #a4acb9;
+  --ink-3: #6b7483;
+
+  --accent: #c8f751;          /* metin/çizgi aksanı */
+  --accent-fill: #c8f751;     /* buton zemini */
+  --accent-on: #0a0d04;       /* aksan üstü metin */
+  --accent-soft: rgba(200,247,81,.10);
+  --accent-line: rgba(200,247,81,.34);
+
+  --radius: 12px;
+  --radius-lg: 16px;
+  --nav-h: 64px;
+  --maxw: 1120px;
+
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-body: Inter, system-ui, -apple-system, sans-serif;
+  --font-mono: 'VCR OSD Mono', ui-monospace, monospace;
+
+  --shadow: 0 18px 40px rgba(0,0,0,.55);
+}
+html[data-theme="light"]{
+  color-scheme: light;
+
+  --bg: #f3f3ef;
+  --bg-soft: #ededE7;
+  --surface: #ffffff;
+  --surface-2: #f7f7f3;
+  --surface-3: #efefea;
+
+  --line: rgba(12,16,22,.10);
+  --line-2: rgba(12,16,22,.20);
+
+  --ink: #0d1015;
+  --ink-2: #4c5563;
+  --ink-3: #7b8493;
+
+  --accent: #3f6106;
+  --accent-fill: #c8f751;
+  --accent-on: #101402;
+  --accent-soft: rgba(63,97,6,.10);
+  --accent-line: rgba(63,97,6,.30);
+
+  --shadow: 0 14px 34px rgba(16,20,26,.10);
+}
+
+/* ---------- 2. BASE ---------- */
+html{ background: var(--bg) !important; }
+body{
+  background: var(--bg) !important;
+  color: var(--ink) !important;
+  font-family: var(--font-body) !important;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -.005em;
+}
+body, p, span, a, div, li, td, th{ font-family: var(--font-body); }
+h1,h2,h3,h4{ font-family: var(--font-display) !important; letter-spacing: -.03em; }
+::selection{ background: var(--accent); color: var(--accent-on); }
+*{ scrollbar-width: thin; scrollbar-color: var(--line-2) transparent }
+::-webkit-scrollbar{ width: 10px; height: 10px }
+::-webkit-scrollbar-thumb{ background: var(--line-2); border-radius: 8px }
+a{ color: var(--ink); text-decoration: none }
+a:hover{ color: var(--accent); text-decoration: none }
+.App{ padding-top: var(--nav-h) !important; background: var(--bg) !important; color: var(--ink) !important }
+
+.skip-link{
+  position: absolute; left: -999px; top: 8px; z-index: 999;
+  background: var(--accent-fill); color: var(--accent-on);
+  padding: 8px 14px; border-radius: 8px; font: 600 13px var(--font-body);
+}
+.skip-link:focus{ left: 12px }
+
+/* ---------- 3. ÜST BAR ---------- */
+.Bar{
+  height: var(--nav-h) !important;
+  background: color-mix(in srgb, var(--bg) 84%, transparent) !important;
+  backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid var(--line) !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.Bar:hover{
+  height: var(--nav-h) !important;
+  background: color-mix(in srgb, var(--bg) 92%, transparent) !important;
+  border-color: var(--line) !important;
+  box-shadow: none !important;
+}
+.BarContent{
+  width: min(var(--maxw), calc(100vw - 32px)) !important;
+  gap: 18px !important;
+  height: 100% !important;
+}
+.BarLogo{ margin-right: 0 !important; gap: 10px !important }
+.BarLogo:hover{ transform: none !important; filter: none !important }
+.BarLogo img{
+  width: 28px !important; height: 28px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--line-2) !important;
+  box-shadow: none !important;
+  background: var(--surface) !important;
+}
+.Bar:hover .BarLogo img{ transform: none !important; box-shadow: none !important; border-color: var(--line-2) !important }
+.BarLogo-text{
+  font-family: var(--font-display) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  letter-spacing: -.02em !important;
+  text-transform: none !important;
+  gap: 4px !important;
+  color: var(--ink) !important;
+}
+.BarLogo-text .fe1{ color: var(--ink) !important }
+.BarLogo-text .fe2{ color: var(--accent) !important }
+.BarLogo-badge{
+  font-family: var(--font-mono) !important;
+  font-size: 10px !important;
+  letter-spacing: .04em;
+  color: var(--ink-3) !important;
+  border: 1px solid var(--line) !important;
+  background: transparent !important;
+  border-radius: 999px !important;
+  padding: 2px 7px !important;
+}
+.BarMenuItems{
+  gap: 2px !important;
+  margin: 0 0 0 6px !important;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+.BarMenuItems > a{
+  font-family: var(--font-body) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  color: var(--ink-2) !important;
+  padding: 8px 11px !important;
+  border-radius: 8px !important;
+  border: 0 !important;
+  background: transparent !important;
+  text-transform: none !important;
+  position: relative;
+  transition: color .16s ease, background .16s ease;
+}
+.BarMenuItems > a i{ display: none !important }
+.BarMenuItems > a:hover{ color: var(--ink) !important; background: var(--surface-2) !important }
+.BarMenuItems > a.nav-active{
+  color: var(--ink) !important; background: transparent !important;
+  border: 0 !important; box-shadow: none !important;
+}
+#BarProfile{
+  background: transparent !important; border: 0 !important;
+  max-height: none !important; overflow: visible !important;
+  box-shadow: none !important;
+}
+.BarMenuItems > a.nav-active::after{
+  content: ""; position: absolute; left: 11px; right: 11px; bottom: 1px;
+  height: 2px; border-radius: 2px; background: var(--accent);
+}
+#BarProfile{ gap: 8px !important; margin-left: auto !important }
+
+/* tema düğmesi */
+.fe-theme-btn{
+  width: 34px; height: 34px; flex: 0 0 34px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--ink-2);
+  border: 1px solid var(--line);
+  font-size: 13px; transition: .16s ease;
+  padding: 0;
+}
+.fe-theme-btn::before{
+  content: ""; display: block; width: 14px; height: 14px; border-radius: 50%;
+  border: 1.5px solid currentColor;
+  background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%);
+  transform: rotate(0deg); transition: transform .25s ease;
+}
+html[data-theme="light"] .fe-theme-btn::before{ transform: rotate(180deg) }
+.fe-theme-btn:hover{ color: var(--ink); border-color: var(--line-2); background: var(--surface-2) }
+
+/* ---------- 4. BUTONLAR ---------- */
+.FunkinButton{
+  font-family: var(--font-body) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  border-radius: 999px !important;
+  padding: 9px 16px !important;
+  background: transparent !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line-2) !important;
+  transition: .16s ease;
+}
+.FunkinButton:hover{
+  background: var(--surface-2) !important;
+  border-color: var(--line-2) !important;
+  transform: none !important;
+  color: var(--ink) !important;
+}
+.FunkinButton.white,
+.FunkinButton.fe-solid{
+  background: var(--accent-fill) !important;
+  border-color: var(--accent-fill) !important;
+  color: var(--accent-on) !important;
+  font-weight: 700 !important;
+}
+.FunkinButton.white:hover,
+.FunkinButton.fe-solid:hover{ filter: brightness(1.06); background: var(--accent-fill) !important }
+
+/* ---------- 5. KARTLAR / SAYFA ---------- */
+.Content,
+.RoundedContents{
+  max-width: var(--maxw) !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: none !important;
+  margin-bottom: 14px !important;
+}
+.Item{
+  background: var(--surface) !important;
+  padding: 26px !important;
+  color: inherit !important;
+}
+.Content > div{ width: 100% }
+
+/* ---------- 6. HERO ---------- */
+.fe-hero-card{ overflow: hidden }
+.fe-hero{
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 26px;
+  align-items: center;
+  padding: 34px 26px 30px !important;
+}
+@media (min-width: 1000px){
+  .fe-hero{ grid-template-columns: minmax(0,1.02fr) minmax(0,1fr); gap: 34px; padding: 40px 34px 34px !important }
+}
+.fe-hero-copy{ min-width: 0 }
+.fe-eyebrow{
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--ink-2);
+  border: 1px solid var(--line); border-radius: 999px;
+  padding: 5px 11px; background: transparent;
+}
+.fe-eyebrow .fe-dot{
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+  animation: feBlink 2s ease-in-out infinite;
+}
+@keyframes feBlink{ 0%,100%{opacity:1} 50%{opacity:.35} }
+
+.fe-h1{
+  font-family: var(--font-display) !important;
+  font-size: clamp(38px, 6.1vw, 66px) !important;
+  line-height: .92 !important;
+  font-weight: 700 !important;
+  letter-spacing: -.045em !important;
+  margin: 16px 0 0 0 !important;
+  color: var(--ink) !important;
+  text-shadow: none !important;
+}
+.fe-h1 em{ font-style: normal; color: var(--accent) }
+.fe-lede{
+  margin: 14px 0 0 0 !important;
+  font-size: 15px !important;
+  line-height: 1.6 !important;
+  color: var(--ink-2) !important;
+  max-width: 46ch !important;
+}
+.fe-release{
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin-top: 18px; padding: 8px 12px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 12px; color: var(--ink-2); width: fit-content;
+}
+.fe-release:hover{ border-color: var(--line-2); color: var(--ink) }
+.fe-release .fe-tag{
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: .12em;
+  background: var(--accent-fill); color: var(--accent-on);
+  padding: 2px 6px; border-radius: 4px; font-weight: 800;
+}
+.fe-release b{ color: var(--ink); font-weight: 600 }
+.fe-release .fe-rel-link{ color: var(--accent); font-weight: 600; margin-left: 2px }
+.fe-cta{ display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px }
+.fe-cta .FunkinButton{ display: inline-flex; align-items: center; gap: 8px }
+
+.fe-stats{
+  display: grid; grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 0; margin: 26px 0 0 0; padding: 16px 0 0 0;
+  border-top: 1px solid var(--line); list-style: none;
+}
+.fe-stats > div{ padding-right: 14px; margin-right: 14px; border-right: 1px solid var(--line) }
+.fe-stats > div:last-child{ border-right: 0; margin-right: 0; padding-right: 0 }
+.fe-stats dt{
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: .13em;
+  text-transform: uppercase; color: var(--ink-3);
+}
+.fe-stats dd{
+  font-family: var(--font-display); font-size: 24px; font-weight: 600;
+  letter-spacing: -.03em; color: var(--ink); margin: 5px 0 0 0; line-height: 1;
+}
+
+/* hero görseli */
+.fe-hero-visual{ min-width: 0 }
+.fe-window{
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  overflow: hidden; background: var(--bg-soft);
+}
+.fe-window-bar{
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 11px; border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  font-family: var(--font-mono); font-size: 10px; color: var(--ink-3);
+}
+.fe-window-bar .fe-dots{ display: inline-flex; gap: 4px }
+.fe-window-bar .fe-dots i{ width: 8px; height: 8px; border-radius: 50%; background: var(--line-2); display: inline-block }
+.fe-window-bar .fe-win-title{ color: var(--ink-2) }
+.fe-window-bar .fe-win-right{
+  margin-left: auto; border: 1px solid var(--line); border-radius: 999px;
+  padding: 1px 7px; color: var(--ink-3); font-size: 9px; white-space: nowrap;
+}
+.fe-window img{ display: block; width: 100%; height: auto }
+.fe-window-cap{
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between;
+  margin-top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--ink-3);
+}
+.fe-window-cap a{ color: var(--accent); font-weight: 700 }
+
+/* ---------- 7. BÖLÜM BAŞLIKLARI ---------- */
+.fe-sec-head{
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+.fe-sec-head > div{ flex: 1 1 auto; min-width: 0 }
+.fe-sec-num{
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em;
+  color: var(--accent); padding-top: 5px; flex: 0 0 auto;
+}
+.fe-sec-title{
+  font-family: var(--font-display) !important;
+  font-size: clamp(21px, 2.4vw, 28px) !important;
+  font-weight: 600 !important; letter-spacing: -.03em !important;
+  margin: 0 !important; text-align: left !important; color: var(--ink) !important;
+  line-height: 1.15 !important;
+}
+.fe-sec-title::before, .fe-sec-title::after{ display: none !important }
+.fe-sec-sub{
+  margin: 5px 0 0 0 !important; font-size: 13.5px !important;
+  color: var(--ink-2) !important; line-height: 1.55 !important; max-width: 72ch;
+  text-align: left !important;
+}
+.fe-sec-side{ margin-left: auto; align-self: center; flex: 0 0 auto; white-space: nowrap }
+
+/* ---------- 8. GALERİ (asimetrik) ---------- */
+.fe-gal{ display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 10px }
+.fe-gal-item{
+  position: relative; margin: 0; overflow: hidden;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface-2);
+  grid-column: span 6;
+  transition: border-color .18s ease, transform .18s ease;
+}
+.fe-gal-item:hover{ border-color: var(--accent-line); transform: translateY(-2px) }
+.fe-gal-item img{ display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; height: auto }
+.fe-gal-cap{
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 8px 10px; font-family: var(--font-mono); font-size: 10px;
+  color: var(--ink);
+  background: linear-gradient(to top, rgba(0,0,0,.82), rgba(0,0,0,0));
+}
+html[data-theme="light"] .fe-gal-cap{ background: linear-gradient(to top, rgba(255,255,255,.94), rgba(255,255,255,0)) ; color: var(--ink) }
+@media (min-width: 700px){
+  .fe-gal-item{ grid-column: span 3 }
+  .fe-gal-item.wide{ grid-column: span 6 }
+}
+@media (min-width: 1000px){
+  .fe-gal{ grid-template-columns: repeat(12, minmax(0,1fr)); gap: 12px }
+  .fe-gal-item{ grid-column: span 3 }
+  .fe-gal-item.wide{ grid-column: span 6 }
+  .fe-gal-item.tall{ grid-column: span 6 }
+}
+
+/* ---------- 9. ÖZELLİK SATIRLARI ---------- */
+.fe-feat-list{ display: grid; gap: 0; border-top: 1px solid var(--line) }
+@media (min-width: 900px){ .fe-feat-list{ grid-template-columns: 1fr 1fr; column-gap: 34px } }
+.fe-feat{
+  display: grid; grid-template-columns: auto auto 1fr;
+  align-items: start; gap: 12px;
+  padding: 18px 2px; border-bottom: 1px solid var(--line);
+  transition: background .16s ease;
+}
+.fe-feat:hover{ background: var(--surface-2) }
+.fe-feat-num{
+  font-family: var(--font-mono); font-size: 10px; color: var(--ink-3);
+  padding-top: 3px; letter-spacing: .06em;
+}
+.fe-feat-ic{
+  width: 30px; height: 30px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  flex: 0 0 30px;
+}
+.fe-feat-ic > i{ font-size: 13px; color: var(--accent) }
+.fe-feat h3{
+  font-family: var(--font-display) !important;
+  font-size: 15px !important; font-weight: 600 !important;
+  margin: 0 !important; color: var(--ink) !important; letter-spacing: -.01em !important;
+  text-align: left !important;
+}
+.fe-feat h3::before, .fe-feat h3::after{ display: none !important }
+.fe-feat p{
+  margin: 4px 0 0 0 !important; font-size: 13px !important;
+  line-height: 1.55 !important; color: var(--ink-2) !important;
+}
+
+/* ---------- 10. LEADERBOARD (önizleme + tablo + podyum) ---------- */
+#home-lb-preview{ display: grid; gap: 6px !important }
+#home-lb-preview > div{
+  border-radius: 10px !important;
+  border: 1px solid var(--line) !important;
+  background: var(--surface-2) !important;
+  padding: 10px 12px !important;
+  transition: border-color .16s ease, background .16s ease;
+}
+#home-lb-preview > div:hover{ border-color: var(--line-2) !important; background: var(--surface-3) !important }
+
+.TopContainer,
+.LeaderContainer{
+  background: var(--surface-2) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 10px !important;
+  animation: none !important;
+}
+table{ background: transparent !important; border: 0 !important }
+thead th{
+  font-family: var(--font-mono) !important; font-size: 9px !important;
+  letter-spacing: .12em; text-transform: uppercase;
+  color: var(--ink-3) !important; font-weight: 400 !important;
+  padding: 10px !important; border-bottom: 1px solid var(--line-2) !important;
+  background: var(--surface) !important;
+}
+td{
+  font-size: 13px !important; color: var(--ink) !important;
+  padding: 10px !important; border-bottom: 1px solid var(--line) !important;
+  white-space: nowrap;
+}
+tbody tr{ background: transparent !important }
+tbody tr:nth-child(odd){ background: transparent !important }
+tbody tr:nth-child(even){ background: var(--surface-2) !important }
+tbody tr:hover{ background: var(--surface-3) !important }
+
+.podium-card-fe{
+  background: var(--surface-2) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius) !important;
+}
+.podium-card-fe.gold{ border-color: var(--accent-line) !important; background: var(--accent-soft) !important }
+.podium-card-fe.silver, .podium-card-fe.bronze{ border-color: var(--line-2) !important }
+.rank-badge-fe{
+  border-radius: 999px !important;
+  font-family: var(--font-mono) !important;
+  background: var(--surface-3) !important; color: var(--ink) !important;
+}
+.rank-1-fe{ background: var(--accent-fill) !important; color: var(--accent-on) !important }
+.rank-2-fe, .rank-3-fe{ background: var(--surface-3) !important; color: var(--ink) !important }
+
+.lb-stats > div{
+  background: var(--surface-2) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 10px !important;
+}
+
+/* ---------- 11. DOWNLOAD / MODPACK / FAQ ---------- */
+.Downloads{ display: grid !important; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important; gap: 10px !important }
+.Downloads > a{
+  max-width: none !important; min-width: 0 !important;
+  background: var(--surface-2) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius) !important;
+  padding: 16px 14px !important;
+  transition: .16s ease;
+}
+.Downloads > a:hover{
+  border-color: var(--accent-line) !important;
+  background: var(--surface-3) !important;
+  scale: 1 !important; transform: translateY(-2px);
+}
+.Downloads .dl-label{
+  font-family: var(--font-display) !important; font-size: 14px !important;
+  font-weight: 600 !important; color: var(--ink) !important; letter-spacing: -.01em;
+}
+.Downloads .dl-meta{ font-family: var(--font-body) !important; font-size: 11px !important; color: var(--ink-3) !important }
+.Downloads .FunkinButton{ font-size: 11px !important; padding: 7px 12px !important }
+
+.modpack-card{
+  background: var(--surface-2) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius) !important;
+}
+.modpack-card:hover{ border-color: var(--accent-line) !important; transform: translateY(-2px); box-shadow: none !important }
+.modpack-thumb{ background: var(--bg-soft) !important; border-bottom: 1px solid var(--line) !important; height: 132px !important }
+.modpack-body{ background: transparent !important; padding: 16px !important }
+.modpack-title{
+  font-family: var(--font-display) !important; font-size: 16px !important;
+  font-weight: 600 !important; letter-spacing: -.01em; color: var(--ink) !important;
+}
+.modpack-meta, .modpack-desc{ color: var(--ink-2) !important }
+.tier-badge{ border-radius: 6px !important; background: var(--surface-3) !important; border: 1px solid var(--line) !important; color: var(--ink-2) !important }
+.includes-pill{ background: transparent !important; border: 1px solid var(--line) !important; color: var(--ink-2) !important; border-radius: 6px !important }
+.tag-fe{
+  background: var(--accent-soft) !important; border: 1px solid var(--accent-line) !important;
+  color: var(--accent) !important; border-radius: 6px !important;
+}
+.modpack-actions a{
+  background: var(--surface-3) !important; border: 1px solid var(--line) !important;
+  color: var(--ink) !important; border-radius: 8px !important;
+}
+.modpack-actions a.primary{ background: var(--accent-fill) !important; color: var(--accent-on) !important; border-color: var(--accent-fill) !important }
+
+.faq-item{
+  background: var(--surface-2) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 10px !important;
+}
+.faq-item[open]{ border-color: var(--line-2) !important }
+.faq-item summary{
+  font-family: var(--font-body) !important;
+  font-size: 14px !important; font-weight: 500 !important;
+  color: var(--ink) !important; letter-spacing: 0 !important;
+  padding: 14px 16px !important;
+}
+.faq-answer{ color: var(--ink-2) !important; font-family: var(--font-body) !important; font-size: 13.5px !important }
+
+.Coolbox{
+  background: var(--surface-2) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius) !important;
+  color: var(--ink) !important;
+}
+.Coolbox:hover{ background: var(--surface-3) !important; border-color: var(--accent-line) !important; scale: 1 !important }
+
+.TabButton{
+  background: transparent !important; border: 1px solid var(--line) !important;
+  color: var(--ink-2) !important; border-radius: 999px !important;
+  font-family: var(--font-body) !important; font-size: 12.5px !important;
+  font-weight: 500 !important; height: auto !important; padding: 7px 14px !important;
+}
+.TabButton:hover{ color: var(--ink) !important; background: var(--surface-2) !important }
+.TabButton.active{
+  background: var(--accent-fill) !important; color: var(--accent-on) !important;
+  border-color: var(--accent-fill) !important; font-weight: 700 !important;
+}
+
+/* ---------- 12. FORM / MODAL ---------- */
+.glass{
+  background: var(--surface) !important;
+  border: 1px solid var(--line-2) !important;
+  backdrop-filter: blur(18px);
+}
+.clean-input, input, select, textarea{
+  background: var(--surface-2) !important;
+  border: 1px solid var(--line-2) !important;
+  color: var(--ink) !important;
+  font-family: var(--font-body) !important;
+  border-radius: 10px !important;
+}
+.clean-input:focus, input:focus, select:focus, textarea:focus{
+  outline: none !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--accent-soft) !important;
+}
+label{ color: var(--ink-2) !important }
+
+/* ---------- 13. DURUM ÇUBUĞU ---------- */
+#site-status-bar{
+  max-width: var(--maxw) !important;
+  background: var(--surface-2) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line-2) !important;
+  border-left: 3px solid var(--accent) !important;
+  border-radius: 10px !important;
+  margin: 0 auto 14px auto !important;
+}
+#site-status-bar > div{ padding: 10px 14px !important; justify-content: flex-start !important; gap: 10px !important }
+#site-status-title{ font-family: var(--font-mono) !important; font-size: 11px !important; letter-spacing: .08em; color: var(--accent) !important }
+#site-status-message{ font-size: 12px !important; color: var(--ink-2) !important }
+
+/* ---------- 14. ALT BİLGİ ---------- */
+.fe-footer-grid{ gap: 30px !important }
+.fe-footer-grid > div:first-child p{ color: var(--ink-2) !important; max-width: 34ch !important }
+.fe-footer-grid nav > div{
+  font-family: var(--font-mono) !important; font-size: 9px !important;
+  letter-spacing: .18em !important; color: var(--ink-3) !important; margin-bottom: 10px !important;
+}
+.fe-footer-grid nav a{ color: var(--ink-2) !important; font-size: 12.5px !important }
+.fe-footer-grid nav a:hover{ color: var(--accent) !important }
+
+/* ---------- 15. ESKİ SATIR İÇİ RENKLERİ TEMAYA BAĞLA ---------- */
+[style*="background:#0f0f0f"],[style*="background: #0f0f0f"]{ background: var(--surface-2) !important }
+[style*="background:#0a0a0a"],[style*="background: #0a0a0a"]{ background: var(--surface) !important }
+[style*="background:#080808"],[style*="background: #080808"]{ background: var(--bg-soft) !important }
+[style*="background:#000000"],[style*="background:#000"],[style*="background: #000"]{ background: var(--bg) !important }
+[style*="background:#111111"],[style*="background:#121418"],[style*="background:#1a1d24"]{ background: var(--surface-2) !important }
+[style*="background:#1a1a1a"],[style*="background:#1e1e2e"],[style*="background:#1a1625"]{ background: var(--surface-3) !important }
+[style*="background:#282c34"]{ background: var(--surface-2) !important }
+[style*="background:rgba(14,13,14"]{ background: var(--bg) !important }
+[style*="background:rgba(0,0,0"],[style*="background:linear-gradient(135deg,#4c1d95"]{ background: var(--surface-3) !important }
+[style*="background:rgba(139,92,246"]{ background: var(--accent-soft) !important }
+[style*="background:rgba(59,130,246"]{ background: var(--accent-soft) !important }
+[style*="background:#7c3aed"],[style*="background:rgba(124,58,237"]{ background: var(--accent-fill) !important; color: var(--accent-on) !important }
+
+[style*="color:#9aa0b6"],[style*="color: #9aa0b6"]{ color: var(--ink-2) !important }
+[style*="color:#8b93a7"]{ color: var(--ink-3) !important }
+[style*="color:#b8b5c8"]{ color: var(--ink-2) !important }
+[style*="color:#d8d6e2"]{ color: var(--ink) !important }
+[style*="color:#c8c6d4"]{ color: var(--ink-2) !important }
+[style*="color:#f0f8ff"],[style*="color:#fff"],[style*="color:#ffffff"]{ color: var(--ink) !important }
+[style*="color:#c4b5fd"],[style*="color:#ddd6fe"]{ color: var(--accent) !important }
+[style*="color:#a5b4fc"]{ color: var(--accent) !important }
+[style*="color:#93c5fd"],[style*="color:#60a5fa"]{ color: var(--ink-2) !important }
+[style*="color:#6ee7b7"]{ color: var(--accent) !important }
+[style*="color:#34d399"]{ color: var(--accent) !important }
+[style*="color:#0f0f0f"]{ color: var(--accent-on) !important }
+[style*="color:#000"]{ color: var(--accent-on) !important }
+[style*="color:#fca5a5"],[style*="color:#f87171"],[style*="color:#ef4444"]{ color: #f2635c !important }
+html[data-theme="light"] [style*="color:#fca5a5"],
+html[data-theme="light"] [style*="color:#f87171"],
+html[data-theme="light"] [style*="color:#ef4444"]{ color: #b42318 !important }
+
+[style*="border:1px solid rgba(255,255,255,.08)"],
+[style*="border:1px solid rgba(255,255,255,.06)"],
+[style*="border:1px solid rgba(255,255,255,.09)"],
+[style*="border:1px solid rgba(255,255,255,.10)"]{ border-color: var(--line) !important }
+[style*="border:1px solid rgba(139,92,246"]{ border-color: var(--accent-line) !important }
+[style*="border-color:#f59e0b"]{ border-color: var(--accent-line) !important }
+[style*="color:#f59e0b"],[style*="color:#fbbf24"]{ color: var(--accent) !important }
+[style*="background:rgba(255,255,255,.9"],[style*="background:rgba(255,255,255,.09"],[style*="background:rgba(255,255,255,.1"]{ background: var(--surface-3) !important }
+
+/* JS'in eklediği tailwind tonları */
+[class*="bg-white/5"]{ background: var(--surface-2) !important }
+[class*="bg-white/10"]{ background: var(--surface-3) !important }
+[class*="text-slate-400"]{ color: var(--ink-2) !important }
+[class*="text-slate-500"]{ color: var(--ink-3) !important }
+[class*="text-white"]{ color: var(--ink) !important }
+.border-white\/10{ border-color: var(--line) !important }
+.border-white\/15{ border-color: var(--line-2) !important }
+
+/* ---------- 16. MOBİL ---------- */
+@media (max-width: 900px){
+  :root{ --maxw: 100%; --nav-h: 58px }
+  .Item{ padding: 18px !important }
+  .fe-hero{ padding: 24px 18px !important }
+  .fe-h1{ font-size: clamp(32px, 9vw, 44px) !important }
+  .fe-stats{ margin-top: 22px }
+  .fe-stats dd{ font-size: 20px }
+  .fe-sec-title{ font-size: 22px !important }
+  .BarContent{ width: calc(100vw - 20px) !important; gap: 8px !important }
+  #mobile-nav{ background: var(--bg) !important; border-top: 1px solid var(--line) !important }
+  #mobile-nav a{ font-family: var(--font-body) !important; font-size: 15px !important; border-bottom: 1px solid var(--line) !important; color: var(--ink) !important }
+  .fe-gal{ grid-template-columns: 1fr 1fr; gap: 8px }
+  .fe-gal-item{ grid-column: span 1 }
+  .fe-gal-item.wide{ grid-column: span 2 }
+}
+@media (max-width: 560px){
+  .fe-gal{ grid-template-columns: 1fr }
+  .fe-gal-item, .fe-gal-item.wide{ grid-column: span 1 }
+  .fe-feat{ grid-template-columns: auto auto 1fr; gap: 10px }
+  .fe-window-cap{ display: none }
+}
+
+/* ---------- 17. HAREKET AZALTMA ---------- */
+@media (prefers-reduced-motion: reduce){
+  *{ animation: none !important; transition: none !important }
+}
+
+/* ---------- 18. SAYFA BAŞLIKLARI (eski ortalanmış bloklar → editoryal sol hizalı) ---------- */
+:is(#page-download,#page-faq,#page-credits,#page-online) .Item > div[style*="text-align:center"]:not(.lb-stats){
+  text-align: left !important;
+  margin-bottom: 18px !important;
+}
+:is(#page-download,#page-faq,#page-credits,#page-online) .Item > div[style*="text-align:center"]:not(.lb-stats) > h2,
+:is(#page-download,#page-faq,#page-credits,#page-online) .Item > div[style*="text-align:center"]:not(.lb-stats) > h1{
+  text-align: left !important;
+  font-family: var(--font-display) !important;
+  font-size: clamp(24px, 3vw, 34px) !important;
+  font-weight: 600 !important;
+  letter-spacing: -.035em !important;
+  margin: 0 !important;
+  color: var(--ink) !important;
+  overflow: visible !important;
+  line-height: 1.1 !important;
+}
+:is(#page-download,#page-faq,#page-credits,#page-online) .Item > div[style*="text-align:center"]:not(.lb-stats) > h2::before,
+:is(#page-download,#page-faq,#page-credits,#page-online) .Item > div[style*="text-align:center"]:not(.lb-stats) > h2::after{ display: none !important }
+
+/* eyebrow hapı → mono kicker */
+:is(#page-download,#page-faq,#page-credits,#page-online) .Item > div[style*="text-align:center"]:not(.lb-stats) > div:first-child{
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 0 0 8px 0 !important;
+  gap: 7px !important;
+}
+:is(#page-download,#page-faq,#page-credits,#page-online) .Item > div[style*="text-align:center"]:not(.lb-stats) > div:first-child > span{
+  font-family: var(--font-mono) !important;
+  font-size: 10px !important;
+  letter-spacing: .17em !important;
+  text-transform: uppercase !important;
+  color: var(--accent) !important;
+}
+:is(#page-download,#page-faq,#page-credits,#page-online) .Item > div[style*="text-align:center"]:not(.lb-stats) > div:first-child > i{
+  color: var(--accent) !important; font-size: 11px !important;
+}
+:is(#page-download,#page-faq,#page-credits,#page-online) .Item > div[style*="text-align:center"]:not(.lb-stats) > p{
+  text-align: left !important;
+  color: var(--ink-2) !important;
+  font-size: 13.5px !important;
+  margin: 7px 0 0 0 !important;
+  max-width: 72ch !important;
+}
+
+/* leaderboard özet kartları: sola hizalı, mono etiket */
+#page-online .lb-stats > div{ text-align: left !important; padding: 14px 16px !important }
+#page-online .lb-stats > div > div:first-child{
+  font-family: var(--font-display) !important;
+  font-size: 22px !important; font-weight: 600 !important;
+  letter-spacing: -.03em !important; color: var(--ink) !important;
+}
+#page-online .lb-stats > div > div:last-child{
+  font-family: var(--font-mono) !important;
+  font-size: 9px !important; letter-spacing: .14em !important;
+  color: var(--ink-3) !important; margin-top: 6px !important;
+}
+
+/* podyum: hafif geometri */
+#page-online .podium-card-fe{ padding: 18px 14px !important }
+#page-online .podium-card-fe > div{ font-family: var(--font-body) }
+
+/* arama/filtre alanları */
+#page-online input[type="search"], #page-online input[type="text"]{ height: 38px !important }
+#page-online .filter-btn{ border-radius: 999px !important; font-size: 12px !important }
+
+/* ---------- 19. kicker ---------- */
+.fe-kicker{
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px; letter-spacing: .17em; text-transform: uppercase;
+  color: var(--accent); margin: 0 0 9px 0;
+}
+
+/* ---------- 20. beyaz buton / siyah metin eşlemesi (temaya uyumlu) ---------- */
+[style*="background:#fff"],[style*="background: #fff"],[style*="background:#ffffff"]{
+  background: var(--ink) !important; border-color: var(--ink) !important;
+}
+[style*="color:#000000"],[style*="color: #000000"]{ color: var(--bg) !important }
+[style*="background:#fff"]:hover{ filter: brightness(.92) }
+
+/* ---------- 21. download alt metni sola ---------- */
+#page-download .Item > p{ text-align: left !important; margin-left: 0 !important; margin-right: 0 !important }
+#page-download .Item > a[data-release-link]{
+  display: inline-flex !important; margin-top: 12px !important;
+  font-family: var(--font-mono) !important; font-size: 11px !important;
+  color: var(--accent) !important;
+}
+
+/* ============================================================================
+   FE26 v7 — VCR tipografisi + turuncu→yeşil gradient aksan
+   ============================================================================ */
+
+/* ---------- 1. TOKENLAR ---------- */
+:root{
+  --grad: linear-gradient(100deg,#ff7a18 0%,#ffae1f 40%,#a3e635 72%,#22c55e 100%);
+  --grad-soft: linear-gradient(100deg, rgba(255,122,24,.16), rgba(34,197,94,.16));
+
+  --accent: #ffb020;              /* metin/çizgi */
+  --accent-2: #22c55e;
+  --accent-fill: #ffb020;
+  --accent-on: #0d1005;
+  --accent-soft: rgba(255,176,32,.12);
+  --accent-line: rgba(255,176,32,.40);
+
+  --font-display: 'VCR OSD Mono', ui-monospace, monospace;
+  --font-body: 'VCR OSD Mono', ui-monospace, monospace;
+  --font-mono: 'VCR OSD Mono', ui-monospace, monospace;
+}
+html[data-theme="light"]{
+  --accent: #b45309;
+  --accent-2: #15803d;
+  --accent-fill: #ea580c;
+  --accent-on: #1a0c02;
+  --accent-soft: rgba(180,83,9,.10);
+  --accent-line: rgba(180,83,9,.34);
+}
+
+/* ---------- 2. HER YER VCR ---------- */
+body, p, span, a, div, li, td, th, label, button, input, select, textarea,
+summary, dt, dd, small, b, strong, em{
+  font-family: var(--font-body) !important;
+}
+h1,h2,h3,h4,.fe-h1,.fe-sec-title,.stat-number-fe,.fe-stats dd{
+  font-family: var(--font-display) !important;
+}
+[style*="font-family:Inter"],[style*="font-family: Inter"],
+[style*="font-family:'Inter'"]{ font-family: var(--font-body) !important }
+[style*="font-family:-apple"],[style*="font-family:'VCR"]{ font-family: var(--font-body) !important }
+
+/* VCR dar/monospace olduğu için okunabilirlik ayarı */
+body{ letter-spacing: .2px }
+p, .fe-sec-sub, .fe-lede, .fe-feat p{ line-height: 1.7 !important }
+.fe-h1{
+  letter-spacing: -.02em !important;
+  font-size: clamp(30px, 5.2vw, 56px) !important;
+  line-height: 1.02 !important;
+}
+.fe-sec-title{ font-size: clamp(19px, 2.1vw, 24px) !important; letter-spacing: 0 !important }
+.fe-lede{ font-size: 14px !important }
+.fe-sec-sub{ font-size: 12.5px !important }
+.fe-feat h3{ font-size: 14px !important }
+.fe-feat p{ font-size: 12px !important }
+.BarLogo-text{ font-size: 14px !important; letter-spacing: .02em !important }
+.BarMenuItems > a{ font-size: 12px !important; letter-spacing: .02em !important }
+.FunkinButton{ font-size: 12px !important; letter-spacing: .02em !important }
+.fe-stats dd{ font-size: 22px !important }
+.fe-eyebrow, .fe-kicker, .fe-sec-num{ letter-spacing: .12em !important }
+
+/* ---------- 3. GRADIENT: dolu butonlar ---------- */
+.FunkinButton.white,
+.FunkinButton.fe-solid,
+.TabButton.active,
+.rank-1-fe,
+.fe-release .fe-tag,
+.modpack-actions a.primary,
+#lb-tab-score.active{
+  background-image: var(--grad) !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  color: #0d1005 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 8px 22px -10px rgba(255,140,40,.65) !important;
+}
+html[data-theme="light"] .FunkinButton.white,
+html[data-theme="light"] .FunkinButton.fe-solid,
+html[data-theme="light"] .TabButton.active,
+html[data-theme="light"] .rank-1-fe,
+html[data-theme="light"] .fe-release .fe-tag{
+  color: #1a0c02 !important;
+  box-shadow: 0 8px 22px -12px rgba(180,83,9,.5) !important;
+}
+.FunkinButton.white:hover,
+.FunkinButton.fe-solid:hover,
+.TabButton.active:hover{ filter: brightness(1.07) saturate(1.05) !important }
+
+/* ikincil butonlar: gradient kenarlık */
+.FunkinButton:not(.white):not(.fe-solid){
+  border: 1px solid transparent !important;
+  background-image: linear-gradient(var(--surface), var(--surface)), var(--grad) !important;
+  background-origin: border-box !important;
+  background-clip: padding-box, border-box !important;
+  color: var(--ink) !important;
+}
+.FunkinButton:not(.white):not(.fe-solid):hover{
+  background-image: linear-gradient(var(--surface-2), var(--surface-2)), var(--grad) !important;
+}
+
+/* ---------- 4. GRADIENT: metin aksanları ---------- */
+.fe-kicker, .fe-sec-num, .fe-h1 em, .title-gradient-fe{
+  background-image: var(--grad) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+}
+/* tarayıcı desteği yoksa okunur kalsın */
+@supports not ((-webkit-background-clip: text) or (background-clip: text)){
+  .fe-kicker, .fe-sec-num, .fe-h1 em{ color: var(--accent) !important }
+}
+
+/* ---------- 5. GRADIENT: çizgiler, rozetler, vurgular ---------- */
+.BarMenuItems > a.nav-active::after{ background: var(--grad) !important }
+.fe-sec-head{ border-bottom: 1px solid var(--line) !important; position: relative }
+.fe-sec-head::after{
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  background: var(--grad); opacity: .55;
+}
+.fe-eyebrow .fe-dot{ background: #ffae1f !important; box-shadow: 0 0 0 3px var(--accent-soft) !important }
+#site-status-bar{ border-left: 3px solid #ffae1f !important }
+.fe-feat-ic > i{ color: var(--accent) !important }
+#page-online .podium-card-fe.gold{
+  border-color: var(--accent-line) !important;
+  background-image: var(--grad-soft) !important;
+}
+.rank-2-fe, .rank-3-fe{ background: var(--surface-3) !important; color: var(--ink) !important }
+.lb-stats > div:first-child{ border-color: var(--accent-line) !important }
+.tag-fe{ color: var(--accent) !important }
+
+/* slider / progress / bar benzeri vurgular */
+.progress-bar, .bar-fill, #av-progress-bar{ background-image: var(--grad) !important; background-color: transparent !important }
+
+/* eski mor dolgu kalan yerler */
+[style*="background:#7c3aed"],[style*="background:rgba(124,58,237"]{
+  background-image: var(--grad) !important; background-color: transparent !important; color: #0d1005 !important;
+}
+[style*="border-color:#f59e0b"]{ border-color: #ffae1f !important }
+[style*="color:#f59e0b"],[style*="color:#fbbf24"]{ color: #ffb020 !important }
+
+/* ---------- v7 ince ayar ---------- */
+:root{ --grad-soft: linear-gradient(100deg, rgba(255,122,24,.10), rgba(34,197,94,.10)) }
+@media (max-width:900px){
+  body, p{ font-size: 13px }
+  .fe-sec-sub{ font-size: 12.5px !important }
+  .fe-lede{ font-size: 13.5px !important }
+  .fe-feat p{ font-size: 12.5px !important }
+  .fe-h1{ font-size: clamp(28px, 8.4vw, 40px) !important }
+}
+
+/* ============================================================================
+   FE26 v8 — kırmızı kritik bakım çubuğu + hero logosu
+   ============================================================================ */
+
+/* 1) KRİTİK BAKIM: eski kırmızı stil (metin kullanıcıya ait, dokunulmadı) */
+#site-status-bar{
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 10px 26px -14px rgba(220,38,38,.75) !important;
+  max-width: var(--maxw) !important;
+  margin: 0 auto 14px auto !important;
+}
+#site-status-bar > div{ justify-content: center !important; gap: 8px !important; padding: 10px 14px !important }
+#site-status-bar i{ color: #ffffff !important }
+#site-status-title{
+  color: #ffffff !important;
+  font-family: var(--font-body) !important;
+  font-size: 12px !important;
+  letter-spacing: .04em !important;
+  font-weight: 700 !important;
+}
+#site-status-message{
+  color: #ffffff !important;
+  font-family: var(--font-body) !important;
+  font-size: 12px !important;
+  opacity: .95;
+}
+@media (max-width:760px){
+  #site-status-bar > div{ flex-wrap: wrap; row-gap: 2px !important }
+  #site-status-title{ font-size: 11px !important }
+  #site-status-message{ font-size: 11px !important }
+}
+
+/* 2) HERO: başlığın solunda logo */
+.fe-hero-title{
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+.fe-hero-title .fe-h1{ margin: 0 !important }
+.fe-hero-badge{
+  width: 64px; height: 64px; flex: 0 0 64px;
+  border-radius: 16px;
+  border: 1px solid var(--line-2);
+  background: var(--surface-2);
+  object-fit: contain;
+  image-rendering: auto;
+  box-shadow: 0 12px 30px -14px rgba(255,140,40,.55);
+}
+html[data-theme="light"] .fe-hero-badge{
+  box-shadow: 0 12px 26px -16px rgba(180,83,9,.45);
+  border-color: rgba(12,16,22,.14);
+}
+@media (max-width: 560px){
+  .fe-hero-title{ gap: 12px; margin-top: 14px }
+  .fe-hero-badge{ width: 48px; height: 48px; flex-basis: 48px; border-radius: 12px }
+}

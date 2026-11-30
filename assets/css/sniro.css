@@ -1183,3 +1183,141 @@ input:focus, select:focus, textarea:focus{
   box-shadow:0 20px 44px -32px rgba(124,58,237,.95), inset 0 1px 0 rgba(255,255,255,.06);
 }
 .faq-item summary{ padding:14px 16px; }
+
+/* ============================================================
+   FE LAYOUT PASS v4 — SADECE DÜZEN (genişlik / ızgara / ritim)
+   Renkler, tipografi, gölgeler ve bileşen görünümü DEĞİŞMEDİ.
+   ============================================================ */
+
+/* 1) İçerik kolonu ekranla birlikte kademeli büyür (800px'lik telefon kolonu biter) */
+@media (min-width:900px){ :root{ --content-width:880px } }
+@media (min-width:1024px){ :root{ --content-width:940px } }
+@media (min-width:1200px){ :root{ --content-width:1024px } }
+@media (min-width:1500px){ :root{ --content-width:1120px } }
+
+/* 2) Üst bar, kartlarla AYNI genişlikte: logo/menü ile içerik tek hizada başlar */
+@media (min-width:900px){
+  .BarContent{ width:min(var(--content-width), 92vw); gap:10px }
+}
+
+/* 3) Bölümler arası dikey ritim tek tipe indi */
+.RoundedContents{ margin:0 auto 16px auto }
+
+/* 4) Izgaralar ekranla birlikte büyür: 2 sütun → 3 sütun */
+@media (min-width:1000px){
+  .fe-shot-grid{ grid-template-columns:repeat(3, minmax(0,1fr)) !important; gap:12px !important }
+  .fe-feat-grid{ grid-template-columns:repeat(3, minmax(0,1fr)) !important; gap:12px !important }
+  .fe-shot-grid > div{ height:100% }
+  .fe-feat-grid > .Coolbox{ max-width:none; width:100% }
+  .modpack-grid{ grid-template-columns:repeat(3, minmax(0,1fr)) }
+  .fe-footer-grid{ gap:28px !important }
+}
+
+/* 5) Hero sahnesi metinle aynı hizada (asimetrik iç boşluk gitti) */
+.hero-stage-fe{ margin:18px 0 0 0 }
+
+/* 6) İstatistik şeridi eşit kolonlu ızgaraya döndü — sayılar gözle hizalı */
+.stats-row{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; align-items:start; margin-top:20px }
+.stats-row > div{ min-width:0 }
+
+/* 7) "Who's on top" başlığı: dar ekranda buton alt satıra iner, başlık sıkışmaz */
+.fe-lb-head{ flex-wrap:wrap; row-gap:10px }
+.fe-lb-head > div:first-child{ min-width:0 }
+
+/* 8) Mobil ince ayar — yalnızca yerleşim */
+@media (max-width:560px){
+  .fe-lb-head > a{ width:100%; text-align:center }
+  .stats-row{ gap:6px }
+  .stat-number-fe{ font-size:24px }
+}
+@media (max-width:400px){
+  .stats-row{ gap:4px }
+  .stat-label-fe{ font-size:9px; letter-spacing:.5px }
+}
+
+/* 9) Mobil: üst bar da kartlarla aynı genişlikte (8px kenar boşluğu) */
+@media (max-width:899px){ .BarContent{ width:calc(100vw - 16px) } }
+
+/* ============================================================
+   FE LAYOUT PASS v5 — FAQ ölçüsü, download satırı, okunabilirlik
+   Yine yalnızca DÜZEN: renk/tipografi/bileşen görünümü değişmedi.
+   ============================================================ */
+
+/* 1) Kart iç boşluğu tek tip — üst 20 / alt 28 asimetrisi bitti */
+@media (min-width:900px){ .Item{ padding:24px } }
+
+/* 2) Uzun giriş metinleri 70 karakterlik okunabilir ölçüye oturur ve ortalanır */
+@media (min-width:900px){
+  #page-home .Item > p,
+  #page-download .Item > p,
+  #page-modpacks .Item > p,
+  #page-faq .Item > div > p{
+    max-width:70ch;
+    margin-left:auto !important;
+    margin-right:auto !important;
+  }
+}
+
+/* 3) FAQ: soru metni ile ok arasındaki ~900px'lik uçurum kapandı */
+@media (min-width:900px){
+  #faq-list{ max-width:820px; margin-left:auto; margin-right:auto }
+}
+
+/* 4) Download: "Source Code" bloğu artık satırı kullanıyor (metin solda, CTA sağda) */
+@media (min-width:900px){
+  #page-download .Coolbox{
+    display:flex !important;
+    flex-direction:row !important;
+    width:100% !important;
+    max-width:none !important;
+    margin:18px 0 0 0 !important;
+    padding:14px 18px !important;
+    align-items:center !important;
+    justify-content:flex-start !important;
+  }
+  #page-download .Coolbox > span:last-child{ margin-left:auto !important; white-space:nowrap }
+}
+
+/* 5) Alt bilgi: marka metni 1000px boyunca tek satır akmıyor */
+@media (min-width:900px){
+  .fe-footer-grid > div:first-child p{ max-width:340px }
+}
+
+/* 6) Leaderboard özet kartları: eşit yükseklik, dikey ortalı */
+@media (min-width:900px){
+  .lb-stats > div{ display:flex; flex-direction:column; justify-content:center; min-height:66px }
+}
+
+/* 7) Modpack kartları 3 sütunda eşit yüksekliğe uzar */
+@media (min-width:1000px){
+  .modpack-grid > .modpack-card{ height:100% }
+}
+
+/* ============================================================
+   FE LAYOUT PASS v5b — mikro hizalama
+   ============================================================ */
+
+/* a) Izgarada 6% hover büyümesi 12px'lik boşluğu aşıp komşu karta giriyordu */
+.fe-feat-grid > .Coolbox:hover{ scale:1.02 }
+.modpack-grid > .modpack-card:hover{ transform:translateY(-3px); scale:1 }
+
+/* b) Kart içindeki ilk başlık üstteki boşluğu ikiye katlamasın */
+.Item > h2:first-child, .Item > h3:first-child{ margin-top:0 }
+
+/* c) Sabit barın altında kalan çapa hedefleri görünür kalsın */
+:target{ scroll-margin-top:84px }
+
+/* d) Çok geniş ekranda hero sahnesi 1080px'i geçmesin (sayfa dengesi) */
+@media (min-width:1500px){
+  .hero-stage-fe{ max-width:1000px; margin-left:auto; margin-right:auto }
+}
+
+/* e) ≥1500: hero alt yazı satırı da sahneyle aynı genişlikte kalır */
+@media (min-width:1500px){
+  .hero-stage-fe + div{ max-width:1000px; margin-left:auto !important; margin-right:auto !important }
+}
+
+/* e) >=1500: hero alt yazi satiri da sahneyle ayni genislikte kalir */
+@media (min-width:1500px){
+  .hero-stage-fe + div{ max-width:1000px; margin-left:auto !important; margin-right:auto !important }
+}
