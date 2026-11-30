@@ -1002,3 +1002,222 @@ html[data-theme="light"] .fe-hero-badge{
   .fe-hero-title{ gap: 12px; margin-top: 14px }
   .fe-hero-badge{ width: 48px; height: 48px; flex-basis: 48px; border-radius: 12px }
 }
+
+/* ============================================================================
+   FE26 v9 — "R2 COMING SOON" + geri sayım kutusu (şimdilik DEMO: ?? değerleri)
+   ============================================================================ */
+
+.fe-r2{ margin: 14px 0 2px 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px }
+
+/* turuncu, parlayan başlık */
+.fe-r2-title{
+  font-family: var(--font-body) !important;
+  font-size: 14px;
+  letter-spacing: .16em;
+  font-weight: 700;
+  color: #ff8a1f;
+  text-shadow:
+    0 0 10px rgba(255,122,24,.85),
+    0 0 26px rgba(255,122,24,.45),
+    0 0 48px rgba(255,122,24,.20);
+  animation: fe-r2-pulse 2.6s ease-in-out infinite;
+}
+@keyframes fe-r2-pulse{
+  0%,100%{ opacity: 1;   text-shadow: 0 0 10px rgba(255,122,24,.85), 0 0 26px rgba(255,122,24,.45), 0 0 48px rgba(255,122,24,.20) }
+  50%    { opacity: .82; text-shadow: 0 0 6px  rgba(255,122,24,.60), 0 0 16px rgba(255,122,24,.28), 0 0 30px rgba(255,122,24,.10) }
+}
+@media (prefers-reduced-motion: reduce){ .fe-r2-title{ animation: none } }
+
+/* süre kutusu */
+.fe-countdown{ display: flex; align-items: stretch; gap: 6px }
+.fe-cd-cell{
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px;
+  min-width: 58px; padding: 7px 10px;
+  border: 1px solid rgba(255,122,24,.38);
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, rgba(255,122,24,.10), rgba(34,197,94,.04)),
+    var(--surface-2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+}
+.fe-cd-num{
+  font-family: var(--font-body) !important;
+  font-size: 19px; line-height: 1; letter-spacing: .06em;
+  color: #ffb020;
+  text-shadow: 0 0 9px rgba(255,140,40,.55);
+}
+.fe-cd-lbl{
+  font-family: var(--font-body) !important;
+  font-size: 8.5px; letter-spacing: .12em;
+  color: var(--ink-3);
+}
+.fe-cd-sep{
+  align-self: center;
+  font-family: var(--font-body) !important;
+  font-size: 17px; line-height: 1;
+  color: rgba(255,140,40,.62);
+  transform: translateY(-3px);
+}
+.fe-cd-note{
+  font-family: var(--font-body) !important;
+  font-size: 10.5px; letter-spacing: .10em; text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* açık tema: parlaklığı azalt, kontrastı koru */
+html[data-theme="light"] .fe-r2-title{
+  color: #d2630a;
+  text-shadow: 0 0 10px rgba(234,88,12,.32), 0 0 22px rgba(234,88,12,.16);
+}
+html[data-theme="light"] .fe-cd-cell{
+  border-color: rgba(194,65,12,.30);
+  background: linear-gradient(180deg, rgba(234,88,12,.07), rgba(21,128,61,.04)), #fff;
+}
+html[data-theme="light"] .fe-cd-num{ color: #b45309; text-shadow: 0 0 8px rgba(234,88,12,.22) }
+html[data-theme="light"] .fe-cd-sep{ color: rgba(194,65,12,.55) }
+
+/* mobil */
+@media (max-width: 560px){
+  .fe-r2{ margin: 12px 0 0 0; gap: 7px }
+  .fe-r2-title{ font-size: 12.5px; letter-spacing: .13em }
+  .fe-cd-cell{ min-width: 50px; padding: 6px 8px }
+  .fe-cd-num{ font-size: 16px }
+  .fe-cd-lbl{ font-size: 8px }
+  .fe-cd-note{ font-size: 9.5px }
+}
+
+/* ============================================================================
+   FE26 v10 — hero: büyük logo, R2 etiketi, "Coming Soon" + admin karşılama
+   ============================================================================ */
+
+/* 1) logo büyütüldü */
+.fe-hero-badge{
+  width: 104px; height: 104px; flex: 0 0 104px;
+  border-radius: 20px;
+}
+.fe-hero-title{ gap: 20px; align-items: center }
+.fe-hero-title .fe-h1{ line-height: 1.04 }
+
+/* 2) başlığın yanında R2 (turuncu → yeşil gradient) */
+.fe-r2-tag{
+  display: inline-block;
+  margin-left: .12em;
+  font-size: .50em;
+  letter-spacing: .05em;
+  line-height: 1;
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 0 12px rgba(255,140,40,.40));
+  transform: translateY(-.18em);
+}
+
+/* 3) kocaman beyaz "Coming Soon" */
+.fe-coming{
+  margin: 12px 0 0 0;
+  font-family: var(--font-body) !important;
+  font-size: clamp(26px, 4.6vw, 46px);
+  line-height: 1.02;
+  letter-spacing: .01em;
+  color: #ffffff;
+  text-shadow: 0 2px 28px rgba(0,0,0,.45);
+}
+html[data-theme="light"] .fe-coming{
+  color: #0d1015;
+  text-shadow: none;
+}
+
+/* geri sayım artık başlığın hemen altında */
+.fe-r2{ margin-top: 14px }
+
+@media (max-width: 900px){
+  .fe-hero-badge{ width: 84px; height: 84px; flex-basis: 84px; border-radius: 18px }
+}
+@media (max-width: 560px){
+  .fe-hero-title{ gap: 12px }
+  .fe-hero-badge{ width: 68px; height: 68px; flex-basis: 68px; border-radius: 15px }
+  .fe-r2-tag{ font-size: .46em }
+  .fe-coming{ font-size: clamp(22px, 8.4vw, 30px); margin-top: 10px }
+}
+
+/* ============================================================================
+   Admin karşılama ekranı (bir kez gösterilir)
+   ============================================================================ */
+.fe-aw-overlay{
+  position: fixed; inset: 0; z-index: 9999;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  background: rgba(4,5,7,.78);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: fe-aw-in .18s ease-out;
+}
+@keyframes fe-aw-in{ from{ opacity:0 } to{ opacity:1 } }
+@media (prefers-reduced-motion: reduce){ .fe-aw-overlay{ animation: none } }
+
+.fe-aw-card{
+  position: relative;
+  width: min(560px, 100%);
+  padding: 26px 24px 22px 24px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 30px 80px -30px rgba(0,0,0,.85);
+  text-align: center;
+  overflow: hidden;
+}
+.fe-aw-card::before{
+  content: "";
+  position: absolute; left: 0; right: 0; top: 0; height: 3px;
+  background: var(--grad);
+}
+.fe-aw-tag{
+  display: inline-block;
+  padding: 5px 12px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,122,24,.45);
+  background: linear-gradient(100deg, rgba(255,122,24,.16), rgba(34,197,94,.12));
+  font-family: var(--font-body) !important;
+  font-size: 10.5px; letter-spacing: .12em;
+  color: #ffb020;
+}
+.fe-aw-title{
+  margin: 0 0 8px 0;
+  font-family: var(--font-body) !important;
+  font-size: clamp(17px, 3.2vw, 22px);
+  letter-spacing: .04em;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.fe-aw-name{
+  margin: 0 0 12px 0;
+  font-family: var(--font-body) !important;
+  font-size: 15px;
+  letter-spacing: .06em;
+  background: var(--grad);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+}
+.fe-aw-text{
+  margin: 0 auto 20px auto;
+  max-width: 44ch;
+  font-family: var(--font-body) !important;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--ink-2);
+}
+.fe-aw-btn{
+  min-width: 160px;
+  font-size: 12px !important;
+  letter-spacing: .10em;
+}
+html[data-theme="light"] .fe-aw-overlay{ background: rgba(12,16,22,.45) }
+html[data-theme="light"] .fe-aw-card{ box-shadow: 0 30px 70px -34px rgba(12,16,22,.45) }
+@media (max-width: 560px){
+  .fe-aw-card{ padding: 22px 18px 18px 18px; border-radius: 15px }
+  .fe-aw-text{ font-size: 12px }
+}

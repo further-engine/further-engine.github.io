@@ -2985,6 +2985,34 @@
       }
     }
     
+    // ===================== R2 COUNTDOWN (demo) =====================
+    // Saat hücresi "??" kalır; mm:ss gece yarısına kadar iner, 00:00'da
+    // 23:59'dan yeniden başlar. Tamamen yerel saat — ağ isteği yok.
+    function feStartR2Countdown() {
+      const root = document.getElementById('fe-r2');
+      if (!root) return;
+      const mmEl = root.querySelector('[data-cd="mm"]');
+      const ssEl = root.querySelector('[data-cd="ss"]');
+      if (!mmEl || !ssEl) return;
+
+      const pad = n => (n < 10 ? '0' : '') + n;
+
+      function paint() {
+        const now = new Date();
+        const secOfDay = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+        let rem = 86400 - secOfDay;        // gün sonuna kalan saniye
+        if (rem > 86399) rem = 86399;      // tam 00:00 → 23:59'dan başla
+        mmEl.textContent = pad(Math.floor(rem / 60) % 60);
+        ssEl.textContent = pad(rem % 60);
+      }
+
+      paint();
+      (function loop() {
+        const wait = 1000 - (Date.now() % 1000);   // saniye sınırına hizala
+        setTimeout(() => { paint(); loop(); }, wait);
+      })();
+    }
+
     // ===================== INITIALIZATION =====================
     // Credits icon bump animation (FNF heartbeat style) - now continuous loop
     function bumpIcon(el) {
@@ -3110,6 +3138,9 @@
       
       // Auto login
       autoLogin();
+
+      // R2 geri sayımı (bağımsız, oturum gerektirmez)
+      feStartR2Countdown();
       
       // Initial page visible — but never fight the router: if it already opened
       // a deep-linked page (#/leaderboard, #/faq …), leave that one alone.
