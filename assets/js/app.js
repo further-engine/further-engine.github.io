@@ -3087,6 +3087,7 @@
         }
 
         const data = await r.json();
+        window.__feLbLastFetch = Date.now();
         if (seq !== lbSeq) return;             // superseded — drop this result
         allData = lbAssignRanks(
           (Array.isArray(data) ? data : []).sort(function (a, b) {
@@ -3553,13 +3554,26 @@
       // Start continuous credits bump animation (looping)
       setTimeout(startCreditsBump, 800);
       
-      // Periodic leaderboard refresh
+      // Periodic leaderboard refresh.
+      // 42 sn -> 5 dk: her ziyaretci dakikada bir leaderboard cekiyordu, bu da
+      // sunucuda dakikada binlerce sorgu demekti (disk IO tuketimi). Sayfa
+      // gorunurken 5 dakikada bir tazelemek yeterli; sekmeye donuste de tazelenir.
       setInterval(() => {
         const page = document.getElementById('page-online');
         if (!lbLoaded || !page || !page.classList.contains('active')) return;
         if (document.hidden) return;                  // don't poll a background tab
         if (currentLBTab === 'score') fetchLB(); else fetchAchievementLB();
-      }, 42000);
+      }, 300000);
+
+      // Sekmeye geri donunce (en az 60 sn gecmisse) tek seferlik tazele
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) return;
+        const page = document.getElementById('page-online');
+        if (!lbLoaded || !page || !page.classList.contains('active')) return;
+        const last = window.__feLbLastFetch || 0;
+        if (Date.now() - last < 60000) return;
+        if (currentLBTab === 'score') fetchLB(); else fetchAchievementLB();
+      });
       
       // Real release data (version badge, per-platform links, download totals)
       loadReleaseInfo();
