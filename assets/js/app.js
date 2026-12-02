@@ -856,7 +856,13 @@
         const lr = await fetch(`${SB_URL}/auth/v1/token?grant_type=password`, {
           method: 'POST',
           headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password: pass, grant_type: 'password', captcha_token: capToken || undefined })
+          body: JSON.stringify({
+            email,
+            password: pass,
+            grant_type: 'password',
+            // GoTrue captcha token'i bu nesnenin icinde ariyor
+            gotrue_meta_security: capToken ? { captcha_token: capToken } : {}
+          })
         });
         const ld = await lr.json();
         
@@ -868,8 +874,13 @@
           if (code === 'captcha_failed' || /captcha/i.test(msg)) {
             btn.disabled = false;
             btn.innerHTML = 'SIGN IN';
-            errEl.textContent = 'Robot doğrulaması doğrulanamadı. Sayfayı yenile ve tekrar dene.';
             feCaptchaReset('login');
+            errEl.textContent = /invalid-input-response/i.test(msg)
+              ? 'Doğrulama reddedildi — site key ile secret eşleşmiyor olabilir.'
+              : /no captcha_token/i.test(msg)
+                ? 'Doğrulama yüklenemedi. Sayfayı yenile (reklam engelleyiciyi kapat).'
+                : 'Robot doğrulamasını tamamlayıp tekrar dene.';
+            console.warn('[FE] captcha:', msg);
             return;
           }
           if (code === 'email_not_confirmed' || /not confirmed/i.test(msg)) {
@@ -1030,7 +1041,11 @@
         const r = await feFetch(`${SB_URL}/auth/v1/resend`, {
           method: 'POST',
           headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type: 'signup', email: pendingVerifyEmail, captcha_token: capToken || undefined })
+          body: JSON.stringify({
+            type: 'signup',
+            email: pendingVerifyEmail,
+            gotrue_meta_security: capToken ? { captcha_token: capToken } : {}
+          })
         });
         if (r.ok) {
           okEl.textContent = 'New code sent — check your inbox.';
@@ -1172,7 +1187,10 @@
         await fetch(`${SB_URL}/auth/v1/recover`, {
           method: 'POST',
           headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, captcha_token: capToken || undefined })
+          body: JSON.stringify({
+            email,
+            gotrue_meta_security: capToken ? { captcha_token: capToken } : {}
+          })
         });
       } catch(e) {}
       feCaptchaReset('login');
@@ -1272,8 +1290,7 @@
               device_id: feDeviceId(),
               fingerprint: feFingerprint()
             },
-            gotrue_meta_security: {},
-            captcha_token: capToken || undefined,
+            gotrue_meta_security: capToken ? { captcha_token: capToken } : {},
             email_redirect_to: window.location.origin + window.location.pathname + '#/home'
           })
         });
@@ -1284,6 +1301,16 @@
         // them on it returns the user object only, and the account stays locked
         // until the code from the e-mail is entered.
         const signupError = d.msg || d.error_description || d.error || '';
+        if (/captcha/i.test(signupError) || d.error_code === 'captcha_failed') {
+          btn.disabled = false;
+          btn.innerHTML = 'CREATE ACCOUNT';
+          feCaptchaReset('register');
+          errEl.textContent = /invalid-input-response/i.test(signupError)
+            ? 'Doğrulama reddedildi — site key ile secret eşleşmiyor olabilir.'
+            : 'Robot doğrulamasını tamamlayıp tekrar dene.';
+          console.warn('[FE] captcha:', signupError);
+          return;
+        }
 
         if (signupError) {
           errEl.textContent = /already (been )?registered|already exists/i.test(signupError)
