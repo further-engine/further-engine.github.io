@@ -47,6 +47,87 @@
     const AVATAR_BUCKET = "avatars";
     const BANNER_BUCKET = "banners";
     
+    // ===================== CAPTCHA (hCaptcha) =====================
+    // Sunucuda captcha zorunluysa (Authentication → Attack Protection) her
+    // auth çağrısı captcha_token taşımak zorunda. Site anahtarı herkese
+    // açıktır (assets/js/fe-config.js); secret yalnızca Supabase'de durur.
+    // Anahtar boşsa widget çizilmez ve token gönderilmez.
+    const FE_CAPTCHA = Object.assign({ provider: 'hcaptcha', siteKey: '' }, window.FE_CAPTCHA || {});
+    const feCapState = { loaded: false, loading: null, widgets: {} };
+
+    function feCaptchaEnabled() {
+      return !!(FE_CAPTCHA.siteKey && FE_CAPTCHA.provider === 'hcaptcha');
+    }
+
+    function feCaptchaLoad() {
+      if (!feCaptchaEnabled()) return Promise.resolve(false);
+      if (feCapState.loaded) return Promise.resolve(true);
+      if (feCapState.loading) return feCapState.loading;
+      feCapState.loading = new Promise(function (resolve, reject) {
+        window.feCaptchaOnLoad = function () { feCapState.loaded = true; resolve(true); };
+        const sc = document.createElement('script');
+        sc.src = 'https://js.hcaptcha.com/1/api.js?render=explicit&onload=feCaptchaOnLoad';
+        sc.async = true; sc.defer = true;
+        sc.onerror = function () { reject(new Error('captcha script blocked')); };
+        document.head.appendChild(sc);
+        setTimeout(function () { if (!feCapState.loaded) reject(new Error('captcha timeout')); }, 15000);
+      });
+      return feCapState.loading;
+    }
+
+    async function feCaptchaEnsure(slot) {
+      if (!feCaptchaEnabled()) return false;
+      const box = document.getElementById('cap-' + slot);
+      if (!box) return false;
+      if (feCapState.widgets[slot] !== undefined) return true;
+      await feCaptchaLoad();
+      if (!window.hcaptcha) return false;
+      try {
+        feCapState.widgets[slot] = window.hcaptcha.render(box, {
+          sitekey: FE_CAPTCHA.siteKey,
+          theme: 'dark',
+          size: 'normal'
+        });
+      } catch (e) { return false; }
+      return true;
+    }
+
+    function feCaptchaToken(slot) {
+      if (!feCaptchaEnabled()) return '';
+      try {
+        if (window.hcaptcha && feCapState.widgets[slot] !== undefined) {
+          return window.hcaptcha.getResponse(feCapState.widgets[slot]) || '';
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    function feCaptchaReset(slot) {
+      if (!feCaptchaEnabled()) return;
+      try {
+        if (window.hcaptcha && feCapState.widgets[slot] !== undefined) {
+          window.hcaptcha.reset(feCapState.widgets[slot]);
+        }
+      } catch (e) {}
+    }
+
+    // Token döner; captcha kapalıysa '' döner; kullanıcı bir şey yapmalıysa null.
+    async function feCaptchaGuard(slot, errEl) {
+      if (!feCaptchaEnabled()) return '';
+      let ready = false;
+      try { ready = await feCaptchaEnsure(slot); } catch (e) { ready = false; }
+      if (!ready) {
+        if (errEl) errEl.textContent = 'Doğrulama servisi yüklenemedi — sayfayı yenile (reklam engelleyici kapalı olsun).';
+        return null;
+      }
+      const t = feCaptchaToken(slot);
+      if (!t) {
+        if (errEl) errEl.textContent = 'Lütfen robot doğrulamasını tamamla.';
+        return null;
+      }
+      return t;
+    }
+
     const FLAGS = {
       "Afghanistan":"🇦🇫","Albania":"🇦🇱","Algeria":"🇩🇿","Argentina":"🇦🇷",
       "Australia":"🇦🇺","Austria":"🇦🇹","Azerbaijan":"🇦🇿","Bangladesh":"🇧🇩",
@@ -350,6 +431,10 @@
     }
     
     function switchTab(t) {
+      // captcha widget yalnizca o an gorunen adimda cizilir
+      if (t === 'login' || t === 'register' || t === 'verify') {
+        setTimeout(function () { feCaptchaEnsure(t).catch(function () {}); }, 40);
+      }
       const loginForm = document.getElementById('mform-login');
       const regForm = document.getElementById('mform-reg');
       const verifyForm = document.getElementById('mform-verify');
@@ -756,17 +841,22 @@
         return;
       }
       
-      btn.disabled = true;
-      btn.innerHTML = `<span class="flex items-center justify-center gap-2"><i class="fa-solid fa-spinner fa-spin"></i> SIGNING IN...</span>`;
       errEl.textContent = '';
       errEl.style.color = '';
+
+      // robot doğrulaması (sunucuda captcha açıksa zorunlu)
+      const capToken = await feCaptchaGuard('login', errEl);
+      if (capToken === null) return;
+
+      btn.disabled = true;
+      btn.innerHTML = `<span class="flex items-center justify-center gap-2"><i class="fa-solid fa-spinner fa-spin"></i> SIGNING IN...</span>`;
       
       try {
         // Direct Supabase Auth login with email+password (no email leaks)
         const lr = await fetch(`${SB_URL}/auth/v1/token?grant_type=password`, {
           method: 'POST',
           headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password: pass, grant_type: 'password' })
+          body: JSON.stringify({ email, password: pass, grant_type: 'password', captcha_token: capToken || undefined })
         });
         const ld = await lr.json();
         
@@ -775,6 +865,13 @@
           // and the visitor needs a code to get in.
           const code = ld.error_code || (ld.error && ld.error.code) || '';
           const msg = ld.error_description || ld.msg || '';
+          if (code === 'captcha_failed' || /captcha/i.test(msg)) {
+            btn.disabled = false;
+            btn.innerHTML = 'SIGN IN';
+            errEl.textContent = 'Robot doğrulaması doğrulanamadı. Sayfayı yenile ve tekrar dene.';
+            feCaptchaReset('login');
+            return;
+          }
           if (code === 'email_not_confirmed' || /not confirmed/i.test(msg)) {
             btn.disabled = false;
             btn.innerHTML = 'SIGN IN';
@@ -799,6 +896,7 @@
       } finally {
         btn.disabled = false;
         btn.innerHTML = 'SIGN IN';
+        feCaptchaReset('login');
       }
     }
     
@@ -923,13 +1021,16 @@
       const btn = document.getElementById('v-resend');
       if (!pendingVerifyEmail) { errEl.textContent = 'E-mail missing — please sign in again.'; return; }
       errEl.textContent = ''; okEl.textContent = '';
+      const capToken = await feCaptchaGuard('verify', errEl);
+      if (capToken === null) return;
+
       const label = btn.textContent;
       btn.disabled = true; btn.textContent = 'Sending...';
       try {
         const r = await feFetch(`${SB_URL}/auth/v1/resend`, {
           method: 'POST',
           headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type: 'signup', email: pendingVerifyEmail })
+          body: JSON.stringify({ type: 'signup', email: pendingVerifyEmail, captcha_token: capToken || undefined })
         });
         if (r.ok) {
           okEl.textContent = 'New code sent — check your inbox.';
@@ -941,6 +1042,7 @@
         errEl.textContent = 'Connection error. Please try again.';
       } finally {
         btn.disabled = false; btn.textContent = label;
+        feCaptchaReset('verify');
       }
     }
 
@@ -1062,13 +1164,18 @@
         return;
       }
       
+      // recover ucu da captcha istiyor; giriş adımındaki widget kullanılır
+      const capToken = await feCaptchaGuard('login', errEl);
+      if (capToken === null) return;
+
       try {
         await fetch(`${SB_URL}/auth/v1/recover`, {
           method: 'POST',
           headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email })
+          body: JSON.stringify({ email, captcha_token: capToken || undefined })
         });
       } catch(e) {}
+      feCaptchaReset('login');
       
       errEl.style.color = '#4ade80';
       errEl.textContent = 'If an account exists, a password reset link has been sent to your email.';
@@ -1093,6 +1200,10 @@
       if (pass.length < 6) { errEl.textContent = 'Password must be at least 6 characters.'; return; }
       if (BADWORDS.some(w => user.toLowerCase().includes(w))) { errEl.textContent = 'Username contains inappropriate words.'; return; }
       
+      // robot doğrulaması (sunucuda captcha açıksa zorunlu)
+      const capToken = await feCaptchaGuard('register', errEl);
+      if (capToken === null) return;
+
       btn.disabled = true;
       btn.innerHTML = 'CHECKING...';
 
@@ -1162,6 +1273,7 @@
               fingerprint: feFingerprint()
             },
             gotrue_meta_security: {},
+            captcha_token: capToken || undefined,
             email_redirect_to: window.location.origin + window.location.pathname + '#/home'
           })
         });

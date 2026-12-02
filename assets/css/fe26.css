@@ -1221,3 +1221,17 @@ html[data-theme="light"] .fe-aw-card{ box-shadow: 0 30px 70px -34px rgba(12,16,2
   .fe-aw-card{ padding: 22px 18px 18px 18px; border-radius: 15px }
   .fe-aw-text{ font-size: 12px }
 }
+
+/* ============================================================================
+   FE26 v11 — captcha alanı (auth modalı)
+   ============================================================================ */
+.fe-captcha{
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 10px 0 6px 0;
+  min-height: 0;
+}
+/* site anahtarı yoksa slot hiç yer kaplamasın */
+.fe-captcha:empty{ display: none }
+.fe-captcha iframe{ border-radius: 8px }

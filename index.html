@@ -32,13 +32,13 @@
   is ignored in a meta tag and GitHub Pages cannot send headers; use a proxy
   (Cloudflare) if you need clickjacking protection.
 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://ubhglndbbzidunjgnpqi.supabase.co https://api.github.com https://raw.githubusercontent.com; form-action 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; media-src 'self'; manifest-src 'self'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://js.hcaptcha.com; style-src 'self' 'unsafe-inline' https://newassets.hcaptcha.com; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://ubhglndbbzidunjgnpqi.supabase.co https://api.github.com https://raw.githubusercontent.com https://hcaptcha.com https://api.hcaptcha.com; form-action 'self'; base-uri 'self'; object-src 'none'; frame-src https://hcaptcha.com https://newassets.hcaptcha.com; media-src 'self'; manifest-src 'self'; worker-src 'self' blob:;">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="stylesheet" href="assets/css/fonts.css?v=20261129a">
 <link rel="stylesheet" href="assets/css/app.css?v=20261129a">
 <link rel="stylesheet" href="assets/css/icons.css?v=20261129a">
 <link rel="stylesheet" href="assets/css/sniro.css?v=20261130c">
-<link rel="stylesheet" href="assets/css/fe26.css?v=20261130e">
+<link rel="stylesheet" href="assets/css/fe26.css?v=20261130f">
 <script src="assets/js/theme.js?v=20261130a"></script>
 <style>
   /* hide mobile toggle on desktop, show on narrow */
@@ -146,6 +146,7 @@
           </div>
         </div>
         <div class="mt-3">
+          <div class="fe-captcha" id="cap-login" data-cap-slot="login"></div>
           <div id="l-err" class="text-red-400 text-xs min-h-[16px] mb-2" style="font-family:Inter,sans-serif"></div>
           <button data-act="login" id="l-btn" class="w-full bg-white text-[#000000] font-bold py-3 rounded-xl text-sm" style="font-family:'VCR OSD Mono', monospace">SIGN IN</button>
           <button data-act="forgot" class="text-xs w-full text-center mt-3 text-slate-400 hover:text-violet-300" style="font-family:Inter,sans-serif">Forgot password?</button>
@@ -182,6 +183,7 @@
           </div>
         </div>
         <div class="mt-2">
+          <div class="fe-captcha" id="cap-register" data-cap-slot="register"></div>
           <div id="r-err" class="text-red-400 text-xs min-h-[16px]" style="font-family:Inter,sans-serif"></div>
           <div id="r-ok" class="text-emerald-400 text-xs min-h-[16px] mb-1" style="font-family:Inter,sans-serif"></div>
           <button data-act="register" id="r-btn" class="w-full bg-white text-[#000000] font-bold py-3 rounded-xl text-sm" style="font-family:'VCR OSD Mono', monospace">CREATE ACCOUNT</button>
@@ -208,6 +210,7 @@
           <div id="v-err" class="text-red-400 text-xs min-h-[16px] mb-1" style="font-family:Inter,sans-serif"></div>
           <div id="v-ok" class="text-emerald-400 text-xs min-h-[16px] mb-1" style="font-family:Inter,sans-serif"></div>
           <button data-act="verify-email" id="v-btn" class="w-full bg-white text-[#000000] font-bold py-3 rounded-xl text-sm" style="font-family:'VCR OSD Mono', monospace">VERIFY</button>
+          <div class="fe-captcha" id="cap-verify" data-cap-slot="verify"></div>
           <div class="flex items-center justify-between mt-3">
             <button data-act="resend-verification" id="v-resend" class="text-xs text-slate-400 hover:text-violet-300" style="font-family:Inter,sans-serif">Resend code</button>
             <button data-act="auth-tab" data-arg="login" class="text-xs text-slate-400 hover:text-violet-300" style="font-family:Inter,sans-serif">Back to sign in</button>
@@ -918,7 +921,8 @@
 <div id="toast-host"></div>
 
 <script src="assets/js/releases.js?v=20261129a" defer></script>
-<script src="assets/js/app.js?v=20261130b" defer></script>
+<script src="assets/js/fe-config.js?v=20261130a"></script>
+<script src="assets/js/app.js?v=20261130c" defer></script>
 <script src="assets/js/modpacks.js?v=20261129a" defer></script>
 <script src="assets/js/admin.js?v=20261130b" defer></script>
 <script src="assets/js/profile.js?v=20261129a" defer></script>
