@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="assets/css/app.css?v=20261129a">
 <link rel="stylesheet" href="assets/css/icons.css?v=20261129a">
 <link rel="stylesheet" href="assets/css/sniro.css?v=20261130c">
-<link rel="stylesheet" href="assets/css/fe26.css?v=20261130f">
+<link rel="stylesheet" href="assets/css/fe26.css?v=20261202a">
 <script src="assets/js/theme.js?v=20261130a"></script>
 <style>
   /* hide mobile toggle on desktop, show on narrow */
@@ -190,7 +190,33 @@
         </div>
       </div>
 
-      <!-- email verification step (shown after signup / on an unconfirmed login) -->
+      <!-- password reset (opened from /?reset=TOKEN in the e-mail) -->
+  <div id="reset-overlay" class="hidden fixed inset-0 z-[80] items-center justify-center bg-black/80 backdrop-blur-sm" style="padding:16px">
+    <div class="w-full max-w-[380px] mx-4 glass border border-white/10 rounded-2xl shadow-2xl" style="padding:22px 24px 20px">
+      <div class="mb-1">
+        <h2 class="text-xl font-semibold tracking-tight" style="font-family:'VCR OSD Mono', monospace; text-align:left">Yeni şifre</h2>
+        <p class="text-sm text-slate-400 mt-1" id="rs-sub" style="font-family:Inter,sans-serif; text-align:left">Şifreni belirle.</p>
+      </div>
+      <div class="space-y-3 mt-5" id="rs-form">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 tracking-wider mb-1.5">YENİ ŞİFRE</label>
+          <input id="rs-pass" type="password" autocomplete="new-password" placeholder="en az 10 karakter" class="clean-input w-full rounded-xl px-4 py-3 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 tracking-wider mb-1.5">TEKRAR</label>
+          <input id="rs-pass2" type="password" autocomplete="new-password" placeholder="aynı şifre" class="clean-input w-full rounded-xl px-4 py-3 text-sm">
+        </div>
+      </div>
+      <div class="mt-3">
+        <div id="rs-err" class="text-red-400 text-xs min-h-[16px] mb-1" style="font-family:Inter,sans-serif"></div>
+        <div id="rs-ok" class="text-emerald-400 text-xs min-h-[16px] mb-1" style="font-family:Inter,sans-serif"></div>
+        <button data-act="reset-save" id="rs-btn" class="w-full bg-white text-[#000000] font-bold py-3 rounded-xl text-sm" style="font-family:'VCR OSD Mono', monospace">ŞİFREYİ KAYDET</button>
+        <button data-act="reset-close" id="rs-back" class="text-xs w-full text-center mt-3 text-slate-400 hover:text-violet-300" style="font-family:Inter,sans-serif">Girişe dön</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- email verification step (shown after signup / on an unconfirmed login) -->
       <div id="mform-verify" class="hidden">
         <div class="mb-1">
           <h2 class="text-xl font-semibold tracking-tight" style="font-family:'VCR OSD Mono', monospace; text-align:left">Verify your email</h2>
@@ -921,14 +947,14 @@
 <div id="toast-host"></div>
 
 <script src="assets/js/releases.js?v=20261129a" defer></script>
-<script src="assets/js/fe-config.js?v=20261130b"></script>
-<script src="assets/js/app.js?v=20261130d" defer></script>
+<script src="assets/js/fe-config.js?v=20261202a"></script>
+<script src="assets/js/app.js?v=20261202c" defer></script>
 <script src="assets/js/modpacks.js?v=20261129a" defer></script>
 <script src="assets/js/admin.js?v=20261130b" defer></script>
 <script src="assets/js/profile.js?v=20261129a" defer></script>
 <script src="assets/js/router.js?v=20261129a" defer></script>
 <script src="assets/js/motion.js?v=20261129a" defer></script>
 <script src="assets/js/ux.js?v=20261129a" defer></script>
-<script src="assets/js/actions.js?v=20261129a" defer></script>
+<script src="assets/js/actions.js?v=20261202c" defer></script>
 </body>
 </html>

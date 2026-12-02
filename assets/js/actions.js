@@ -56,6 +56,8 @@
     'login':               () => call('doLogin', []),
     'register':            () => call('doRegister', []),
     'forgot':              () => call('doForgot', []),
+    'reset-save':          () => call('doResetSave', []),
+    'reset-close':         () => call('feResetClose', []),
     'verify-email':        () => call('doVerifyEmail', []),
     'resend-verification': () => call('doResendVerification', []),
     'delete-account':      () => call('openDeleteAccount', []),

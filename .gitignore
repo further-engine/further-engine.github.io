@@ -1,2 +1,5 @@
 node_modules/
 .DS_Store
+
+# push paketi meta dosyasi (siteye gitmesin)
+surum.json

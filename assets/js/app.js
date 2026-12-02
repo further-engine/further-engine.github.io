@@ -48,47 +48,147 @@
     const BANNER_BUCKET = "banners";
     
     // ===================== CAPTCHA (hCaptcha) =====================
-    // Sunucuda captcha zorunluysa (Authentication → Attack Protection) her
-    // auth çağrısı captcha_token taşımak zorunda. Site anahtarı herkese
-    // açıktır (assets/js/fe-config.js); secret yalnızca Supabase'de durur.
-    // Anahtar boşsa widget çizilmez ve token gönderilmez.
-    const FE_CAPTCHA = Object.assign({ provider: 'hcaptcha', siteKey: '' }, window.FE_CAPTCHA || {});
-    const feCapState = { loaded: false, loading: null, widgets: {} };
+    // Sunucuda captcha zorunluysa (Authentication → Attack Protection) her auth
+    // çağrısı body.gotrue_meta_security.captcha_token taşımak zorunda.
+    // Site anahtarı gizli değildir; secret yalnızca Supabase'de durur.
+    //
+    // NEDEN YEDEK ANAHTAR: fe-config.js tarayıcıda eski önbellekten, reklam
+    // engelleyiciden veya 404'ten dolayı yüklenemezse siteKey boş kalıyor,
+    // captcha sessizce devre dışı kalıyor ve sunucu "no_captcha_token found"
+    // dönüyordu. Anahtar herkese açık olduğu için yedeği burada tutuyoruz.
+    const FE_CAPTCHA_SITEKEY = '0aac7c7c-a9c8-409e-a2bc-fe7e6dba1618';
+    const FE_CAPTCHA = (function () {
+      const cfg = window.FE_CAPTCHA || {};
+      const key = (typeof cfg.siteKey === 'string' && cfg.siteKey.length >= 20) ? cfg.siteKey : FE_CAPTCHA_SITEKEY;
+      return { provider: cfg.provider || 'hcaptcha', siteKey: key };
+    })();
+    const feCapState = { loaded: false, loading: null, widgets: {}, failures: 0 };
 
     function feCaptchaEnabled() {
       return !!(FE_CAPTCHA.siteKey && FE_CAPTCHA.provider === 'hcaptcha');
     }
 
-    function feCaptchaLoad() {
+    // Gizli sekmede çizilen widget görünmez bir iframe üretir: kullanıcı hiçbir
+    // şey görmez, token de hiç gelmez. Bu yüzden önce görünürlük beklenir.
+    function feCapVisible(el) {
+      // Kendi display'ine BAKMA: boş slot CSS'te `.fe-captcha:empty{display:none}`
+      // olduğu için kendini gizli sanıp hiç çizmezdi (kilitlenme).
+      let n = el.parentElement;
+      while (n && n.nodeType === 1) {
+        let cs;
+        try { cs = window.getComputedStyle(n); } catch (e) { return true; }
+        if (!cs) return true;
+        if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+        n = n.parentElement;
+      }
+      return true;
+    }
+
+    function feCapRemoveScript() {
+      try {
+        const old = document.querySelectorAll('script[src*="hcaptcha.com"]');
+        for (let i = 0; i < old.length; i++) { if (old[i].parentNode) old[i].parentNode.removeChild(old[i]); }
+      } catch (e) { /* ignore */ }
+    }
+
+    function feCaptchaLoad(force) {
       if (!feCaptchaEnabled()) return Promise.resolve(false);
-      if (feCapState.loaded) return Promise.resolve(true);
-      if (feCapState.loading) return feCapState.loading;
-      feCapState.loading = new Promise(function (resolve, reject) {
-        window.feCaptchaOnLoad = function () { feCapState.loaded = true; resolve(true); };
+      if (!force && feCapState.loaded && window.hcaptcha) return Promise.resolve(true);
+      if (!force && feCapState.loading) return feCapState.loading;
+      if (force) {
+        feCapState.loaded = false;
+        feCapState.loading = null;
+        try { window.hcaptcha = undefined; } catch (e) { /* ignore */ }
+        feCapRemoveScript();
+      }
+
+      const p = new Promise(function (resolve, reject) {
+        let done = false;
+        window.feCaptchaOnLoad = function () {
+          if (done) return;
+          done = true;
+          feCapState.loaded = true;
+          feCapState.failures = 0;
+          resolve(true);
+        };
         const sc = document.createElement('script');
-        sc.src = 'https://js.hcaptcha.com/1/api.js?render=explicit&onload=feCaptchaOnLoad';
-        sc.async = true; sc.defer = true;
-        sc.onerror = function () { reject(new Error('captcha script blocked')); };
+        // cb= önbelleğe takılan api.js'i tazeler (özellikle mobil ağlarda).
+        sc.src = 'https://js.hcaptcha.com/1/api.js?render=explicit&onload=feCaptchaOnLoad&cb=' + Date.now();
+        sc.async = true;
+        sc.defer = true;
+        sc.onerror = function () { if (done) return; done = true; reject(new Error('captcha script blocked')); };
         document.head.appendChild(sc);
-        setTimeout(function () { if (!feCapState.loaded) reject(new Error('captcha timeout')); }, 15000);
+        setTimeout(function () {
+          if (done) return;
+          done = true;
+          if (window.hcaptcha) { feCapState.loaded = true; resolve(true); }
+          else reject(new Error('captcha timeout'));
+        }, 12000);
+      });
+
+      feCapState.loading = p.catch(function (e) {
+        feCapState.loading = null;
+        feCapState.failures++;
+        feCapRemoveScript();
+        throw e;
       });
       return feCapState.loading;
     }
 
-    async function feCaptchaEnsure(slot) {
+    function feCapRetryUI(slot) {
+      const box = document.getElementById('cap-' + slot);
+      if (!box || box.getAttribute('data-retry') === '1') return;
+      box.setAttribute('data-retry', '1');
+      box.innerHTML = '<button type="button" class="fe-cap-retry">Verification did not load — tap to retry</button>';
+      const btn = box.querySelector('button');
+      if (btn) {
+        btn.addEventListener('click', function () {
+          box.removeAttribute('data-retry');
+          box.innerHTML = '';
+          try { delete feCapState.widgets[slot]; } catch (e) { feCapState.widgets[slot] = undefined; }
+          feCaptchaEnsure(slot, true).catch(function () { feCapRetryUI(slot); });
+        });
+      }
+    }
+
+    async function feCaptchaEnsure(slot, force) {
       if (!feCaptchaEnabled()) return false;
       const box = document.getElementById('cap-' + slot);
       if (!box) return false;
-      if (feCapState.widgets[slot] !== undefined) return true;
-      await feCaptchaLoad();
-      if (!window.hcaptcha) return false;
+      if (!force && feCapState.widgets[slot] !== undefined) return true;
+
+      // Sekme/modal henüz açılmadıysa çizmeyi bekle (en fazla ~3.6 sn).
+      for (let i = 0; i < 30 && !feCapVisible(box); i++) {
+        await new Promise(function (r) { setTimeout(r, 120); });
+      }
+      if (!feCapVisible(box)) return false;
+
+      try { await feCaptchaLoad(force); } catch (e) { /* aşağıda zorlanır */ }
+      if (!window.hcaptcha) {
+        try { await feCaptchaLoad(true); } catch (e) { feCapRetryUI(slot); return false; }
+      }
+      if (!window.hcaptcha) { feCapRetryUI(slot); return false; }
+
       try {
+        box.innerHTML = '';
+        box.removeAttribute('data-retry');
         feCapState.widgets[slot] = window.hcaptcha.render(box, {
           sitekey: FE_CAPTCHA.siteKey,
           theme: 'dark',
           size: 'normal'
         });
-      } catch (e) { return false; }
+      } catch (e) {
+        feCapRetryUI(slot);
+        return false;
+      }
+
+      // Widget çizilmediyse (iframe yok) kullanıcıya tekrar-dene düğmesi göster.
+      setTimeout(function () {
+        try {
+          const box2 = document.getElementById('cap-' + slot);
+          if (box2 && !box2.querySelector('iframe') && box2.getAttribute('data-retry') !== '1') feCapRetryUI(slot);
+        } catch (e) { /* ignore */ }
+      }, 2500);
       return true;
     }
 
@@ -98,7 +198,7 @@
         if (window.hcaptcha && feCapState.widgets[slot] !== undefined) {
           return window.hcaptcha.getResponse(feCapState.widgets[slot]) || '';
         }
-      } catch (e) {}
+      } catch (e) { /* ignore */ }
       return '';
     }
 
@@ -108,7 +208,7 @@
         if (window.hcaptcha && feCapState.widgets[slot] !== undefined) {
           window.hcaptcha.reset(feCapState.widgets[slot]);
         }
-      } catch (e) {}
+      } catch (e) { /* ignore */ }
     }
 
     // Token döner; captcha kapalıysa '' döner; kullanıcı bir şey yapmalıysa null.
@@ -117,16 +217,31 @@
       let ready = false;
       try { ready = await feCaptchaEnsure(slot); } catch (e) { ready = false; }
       if (!ready) {
-        if (errEl) errEl.textContent = 'Doğrulama servisi yüklenemedi — sayfayı yenile (reklam engelleyici kapalı olsun).';
+        // Tek zorlama denemesi: api.js yeniden, önbellek tazeleyerek yüklenir.
+        try { ready = await feCaptchaEnsure(slot, true); } catch (e) { ready = false; }
+      }
+      if (!ready) {
+        if (errEl) errEl.textContent = 'Robot doğrulaması yüklenemedi. Reklam engelleyiciyi (uBlock, AdGuard) kapatıp sayfayı yenile (Ctrl+Shift+R).';
         return null;
       }
       const t = feCaptchaToken(slot);
       if (!t) {
-        if (errEl) errEl.textContent = 'Lütfen robot doğrulamasını tamamla.';
+        if (errEl) errEl.textContent = 'Lütfen robot doğrulaması kutusunu işaretle.';
         return null;
       }
       return t;
     }
+
+    // Teşhis: konsolda feCaptchaDebug() yazınca durumu döker.
+    window.feCaptchaDebug = function () {
+      const out = { siteKeyVar: !!(window.FE_CAPTCHA && window.FE_CAPTCHA.siteKey), siteKeyUsed: FE_CAPTCHA.siteKey,
+                    scriptLoaded: !!window.hcaptcha, failures: feCapState.failures, widgets: {} };
+      Object.keys(feCapState.widgets).forEach(function (k) {
+        const box = document.getElementById('cap-' + k);
+        out.widgets[k] = { id: feCapState.widgets[k], hasIframe: !!(box && box.querySelector('iframe')) };
+      });
+      return out;
+    };
 
     const FLAGS = {
       "Afghanistan":"🇦🇫","Albania":"🇦🇱","Algeria":"🇩🇿","Argentina":"🇦🇷",
@@ -309,6 +424,7 @@
       if (role === 'founder') return 'bg-amber-900/30 text-amber-300';
       if (role === 'admin') return 'bg-violet-800/30 text-violet-300';
       if (role === 'moderator') return 'bg-emerald-800/30 text-emerald-300';
+      if (role === 'creator') return 'bg-rose-900/30 text-rose-300';
       return '';
     }
 
@@ -432,6 +548,9 @@
     
     function switchTab(t) {
       // captcha widget yalnizca o an gorunen adimda cizilir
+      if (t === 'register') {
+        setTimeout(function () { fePrefillRef(); }, 30);
+      }
       if (t === 'login' || t === 'register' || t === 'verify') {
         setTimeout(function () { feCaptchaEnsure(t).catch(function () {}); }, 40);
       }
@@ -664,6 +783,35 @@
       } catch (e) {
         // keep the code for the next visit
       }
+    }
+
+    // Davet linki: further-engine.github.io/?ref=FE-XXXX-XXXX
+    // Temsilci linki paylasir, oyuncu kod yazmak zorunda kalmaz.
+    function feCaptureRefFromUrl() {
+      try {
+        var u = new URL(window.location.href);
+        var ref = (u.searchParams.get('ref') || u.searchParams.get('code') || '').trim();
+        if (!ref) return;
+        ref = ref.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+        if (ref.length < 6 || ref.length > 24) return;
+        feSaveRefCode(ref);
+        try {
+          u.searchParams.delete('ref');
+          u.searchParams.delete('code');
+          window.history.replaceState(null, '', u.pathname + (u.search || '') + (u.hash || ''));
+        } catch (e) { /* ignore */ }
+      } catch (e) { /* ignore */ }
+    }
+
+    // Kayıt formundaki alanı yakalanan kodla doldur.
+    function fePrefillRef() {
+      try {
+        var el = document.getElementById('r-ref');
+        var code = feRefCode();
+        if (!el || !code || el.value) return;
+        el.value = code;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      } catch (e) { /* ignore */ }
     }
 
     // Live validity hint on the signup field.
@@ -1172,33 +1320,138 @@
     async function doForgot() {
       const email = document.getElementById('l-user').value.trim();
       const errEl = document.getElementById('l-err');
-      
+      const btn = document.querySelector('[data-act="forgot"]');
+
       if (!email.includes('@')) {
         errEl.style.color = '';
-        errEl.textContent = 'Please enter your email address in the EMAIL field above, then click Forgot password.';
+        errEl.textContent = 'Önce yukarıya e-posta adresini yaz, sonra "Forgot password?" düğmesine bas.';
         return;
       }
-      
-      // recover ucu da captcha istiyor; giriş adımındaki widget kullanılır
-      const capToken = await feCaptchaGuard('login', errEl);
-      if (capToken === null) return;
+
+      // NOT: GoTrue'nun /recover ucu kırık SMTP'ye ve captcha'ya bağlıydı.
+      // Artık kendi RPC'miz tek kullanımlık token üretir ve maili Brevo
+      // hattından yollar; captcha bu adımda gerekmez.
+      errEl.style.color = '';
+      errEl.textContent = '';
+      if (btn) { btn.disabled = true; btn.style.opacity = '0.6'; }
 
       try {
-        await fetch(`${SB_URL}/auth/v1/recover`, {
+        await fetch(`${SB_URL}/rest/v1/rpc/password_reset_request`, {
           method: 'POST',
           headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email,
-            gotrue_meta_security: capToken ? { captcha_token: capToken } : {}
-          })
+          body: JSON.stringify({ p_email: email, p_send_mail: true })
         });
-      } catch(e) {}
-      feCaptchaReset('login');
-      
+      } catch (e) { /* yine aynı mesajı göster: hesap var mı sızdırmıyoruz */ }
+
+      if (btn) { btn.disabled = false; btn.style.opacity = ''; }
       errEl.style.color = '#4ade80';
-      errEl.textContent = 'If an account exists, a password reset link has been sent to your email.';
+      errEl.textContent = 'Bu adrese ait bir hesap varsa şifre sıfırlama bağlantısı gönderildi. Gelen kutunu ve SPAM klasörünü kontrol et (45 dakika geçerli).';
     }
-    
+
+    // ===================== PASSWORD RESET (e-posta linki) =====================
+    let feResetToken = '';
+
+    function feResetShow(mode, msg) {
+      const ov = document.getElementById('reset-overlay');
+      if (!ov) return;
+      ov.classList.remove('hidden');
+      ov.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+      const sub = document.getElementById('rs-sub');
+      const form = document.getElementById('rs-form');
+      const btn = document.getElementById('rs-btn');
+      const err = document.getElementById('rs-err');
+      const ok = document.getElementById('rs-ok');
+      if (err) err.textContent = '';
+      if (ok) ok.textContent = '';
+
+      if (mode === 'invalid') {
+        if (sub) sub.textContent = msg || 'Bu bağlantı geçersiz veya süresi dolmuş.';
+        if (form) form.style.display = 'none';
+        if (btn) btn.style.display = 'none';
+        if (err) err.textContent = 'Yeni bir sıfırlama talebi oluştur: giriş ekranında "Forgot password?" düğmesini kullan.';
+      } else if (mode === 'done') {
+        if (form) form.style.display = 'none';
+        if (btn) btn.style.display = 'none';
+        if (ok) ok.textContent = msg || 'Şifren değişti. Şimdi giriş yapabilirsin.';
+      }
+    }
+
+    function feResetClose() {
+      const ov = document.getElementById('reset-overlay');
+      if (!ov) return;
+      ov.classList.add('hidden');
+      ov.classList.remove('flex');
+      document.body.style.overflow = '';
+      try {
+        const u = new URL(window.location.href);
+        if (u.searchParams.has('reset')) {
+          u.searchParams.delete('reset');
+          window.history.replaceState(null, '', u.pathname + (u.search || '') + (u.hash || ''));
+        }
+      } catch (e) { /* ignore */ }
+      try { openModal('login'); } catch (e) { /* ignore */ }
+    }
+
+    async function feResetInit() {
+      let token = '';
+      try {
+        const u = new URL(window.location.href);
+        token = (u.searchParams.get('reset') || '').trim();
+      } catch (e) { return; }
+      if (!token || token.length < 32) return;
+      feResetToken = token;
+
+      try {
+        const r = await fetch(`${SB_URL}/rest/v1/rpc/password_reset_check`, {
+          method: 'POST',
+          headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_token: token })
+        });
+        const d = await r.json();
+        if (!d || d.valid !== true) { feResetShow('invalid'); return; }
+        feResetShow('form');
+        const sub = document.getElementById('rs-sub');
+        if (sub) {
+          sub.textContent = 'Merhaba ' + (d.username || 'oyuncu') + ' — ' + (d.email || '') +
+                            ' için yeni şifreni belirle. Bağlantı ' + (d.expires_in || 45) + ' dakika geçerli.';
+        }
+      } catch (e) {
+        feResetShow('invalid');
+      }
+    }
+
+    async function doResetSave() {
+      const p1 = (document.getElementById('rs-pass') || {}).value || '';
+      const p2 = (document.getElementById('rs-pass2') || {}).value || '';
+      const err = document.getElementById('rs-err');
+      const btn = document.getElementById('rs-btn');
+
+      if (err) err.textContent = '';
+      if (!feResetToken) { if (err) err.textContent = 'Bağlantı bulunamadı. Sayfayı yenile.'; return; }
+      if (p1.length < 10) { if (err) err.textContent = 'Şifre en az 10 karakter olmalı.'; return; }
+      if (!/[A-Za-z]/.test(p1) || !/[0-9]/.test(p1)) { if (err) err.textContent = 'Şifre en az bir harf ve bir rakam içermeli.'; return; }
+      if (p1 !== p2) { if (err) err.textContent = 'İki şifre aynı değil.'; return; }
+
+      if (btn) { btn.disabled = true; btn.textContent = 'KAYDEDİLİYOR…'; }
+      try {
+        const r = await fetch(`${SB_URL}/rest/v1/rpc/password_reset_confirm`, {
+          method: 'POST',
+          headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_token: feResetToken, p_new_password: p1 })
+        });
+        const d = await r.json().catch(function () { return {}; });
+        if (d && d.ok) {
+          feResetShow('done', 'Şifren değişti. Eski oturumlar kapatıldı — şimdi giriş yapabilirsin.');
+        } else {
+          if (err) err.textContent = (d && d.message) || 'Şifre kaydedilemedi. Yeni bir bağlantı iste.';
+        }
+      } catch (e) {
+        if (err) err.textContent = 'Bağlantı hatası. Tekrar dene.';
+      }
+      if (btn) { btn.disabled = false; btn.textContent = 'ŞİFREYİ KAYDET'; }
+    }
+
     // ===================== REGISTER =====================
     async function doRegister() {
       const user = document.getElementById('r-user').value.trim();
@@ -3275,6 +3528,12 @@
       // Load hero stats
       loadHeroStats();
       
+      // Davet linki (?ref=CODE) -> kayit formuna tasi
+      feCaptureRefFromUrl();
+
+      // Sifre sifirlama linki (?reset=TOKEN)
+      feResetInit();
+
       // Auto login
       autoLogin();
 
@@ -3479,6 +3738,8 @@
       closeModal: closeModal,
       closeModalOutside: closeModalOutside,
       switchTab: switchTab,
+      feResetClose: feResetClose,
+      doResetSave: doResetSave,
       doLogin: doLogin,
       doRegister: doRegister,
       doForgot: doForgot,

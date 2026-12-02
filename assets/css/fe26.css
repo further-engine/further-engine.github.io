@@ -1235,3 +1235,22 @@ html[data-theme="light"] .fe-aw-card{ box-shadow: 0 30px 70px -34px rgba(12,16,2
 /* site anahtarı yoksa slot hiç yer kaplamasın */
 .fe-captcha:empty{ display: none }
 .fe-captcha iframe{ border-radius: 8px }
+/* widget çizilemezse kullanıcıya çıkış yolu */
+.fe-cap-retry{
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px dashed rgba(251,146,60,.55);
+  background: rgba(251,146,60,.08);
+  color: #fdba74;
+  font-family: 'VCR OSD Mono', ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: .04em;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.fe-cap-retry:hover{
+  background: rgba(251,146,60,.16);
+  border-color: rgba(251,146,60,.85);
+}
+.fe-captcha .fe-cap-retry{ display:block }
