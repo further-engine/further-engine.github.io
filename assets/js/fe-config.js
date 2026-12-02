@@ -10,5 +10,5 @@ window.FE_CAPTCHA = {
   // hCaptcha → Settings → Sitekey  (ör. "a1b2c3d4-....")
   // Boş bırakılırsa widget çizilmez ve captcha token'ı gönderilmez —
   // sunucuda captcha AÇIKSA bu durumda giriş/kayıt çalışmaz.
-  siteKey: ''
+  siteKey: '0aac7c7c-a9c8-409e-a2bc-fe7e6dba1618'
 };
