@@ -1165,6 +1165,35 @@
       stMarkTheme();
     }
 
+    // ---- hero gorseli: mainmenu.gif varsa otomatik ona gec ----
+    // (CSP script-src 'self' oldugu icin inline onerror kullanilamaz.)
+    function feHeroShot() {
+      var img = document.getElementById('fe-hero-shot');
+      if (!img) return;
+      var gif = img.getAttribute('data-gif');
+      if (!gif) return;
+      var done = function (ok) {
+        if (!ok) return;
+        img.src = gif;
+        img.alt = 'Further Engine main menu — animated preview';
+        img.removeAttribute('data-gif');
+      };
+      if (window.fetch) {
+        fetch(gif, { method: 'HEAD', cache: 'no-store' })
+          .then(function (r) { done(!!r && r.ok); })
+          .catch(function () { done(false); });
+      } else {
+        var probe = new Image();
+        probe.onload = function () { done(true); };
+        probe.src = gif;
+      }
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', feHeroShot);
+    } else {
+      feHeroShot();
+    }
+
     // ---- 2FA aç/kapat ----
     function stCooldown(sec) {
       var btn = document.getElementById('st-2fa-btn');

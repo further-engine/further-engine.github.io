@@ -36,9 +36,9 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="stylesheet" href="assets/css/fonts.css?v=20261129a">
 <link rel="stylesheet" href="assets/css/app.css?v=20261129a">
-<link rel="stylesheet" href="assets/css/icons.css?v=20261129a">
+<link rel="stylesheet" href="assets/css/icons.css?v=20261203e">
 <link rel="stylesheet" href="assets/css/sniro.css?v=20261130c">
-<link rel="stylesheet" href="assets/css/fe26.css?v=20261203a">
+<link rel="stylesheet" href="assets/css/fe26.css?v=20261203e">
 <script src="assets/js/theme.js?v=20261130a"></script>
 <style>
   /* hide mobile toggle on desktop, show on narrow */
@@ -428,7 +428,7 @@
             </div>
             <div class="fe-cd-note">süre yakında başlıyor</div>
           </div>
-          <p class="fe-lede">Built for All. The next-generation Psych Engine fork with more customization and features.</p>
+          <p class="fe-lede">A next-generation Psych Engine fork: two menu styles, built-in editors, native Android support and online leaderboards — free and open source, forever.</p>
           <a href="https://github.com/SametGkTe/Funky-Further-Engine/releases/latest" target="_blank" rel="noopener" data-release-link class="fe-release">
             <span class="fe-tag">NEW</span>
             <b data-release-name>Further Engine 1.7.0</b>
@@ -453,7 +453,8 @@
               <span class="fe-win-title">Further Engine <span data-latest-version>v1.7.0</span></span>
               <span class="fe-win-right">60 FPS on mobile · Cloud saves</span>
             </div>
-            <img src="assets/img/screens/mainmenu.webp?v=20261129a" alt="Further Engine main menu" width="1280" height="720" loading="eager" fetchpriority="high" decoding="async">
+            <!-- GIF hazirsa app.js otomatik olarak mainmenu.gif dosyasina gecer; yoksa bu webp kalir. -->
+            <img id="fe-hero-shot" src="assets/img/screens/mainmenu.webp?v=20261203e" alt="Further Engine main menu" width="1280" height="720" loading="eager" fetchpriority="high" decoding="async" data-gif="assets/img/screens/mainmenu.gif?v=20261203e">
           </div>
           <div class="fe-window-cap">
             <span>Press ENTER to start · Classic Psych look · V-Slice toggle</span>
@@ -469,8 +470,8 @@
         <div class="fe-sec-head">
           <span class="fe-sec-num">01</span>
           <div>
-            <h2 class="fe-sec-title">See it in motion</h2>
-            <p class="fe-sec-sub">Switch between the classic Psych look and the new V-Slice style menus, browse mods, chart your own songs — all in one engine.</p>
+            <h2 class="fe-sec-title">Take a look around</h2>
+            <p class="fe-sec-sub">Two menu styles, one build — classic Psych or modern V-Slice, switchable any time. Browse and install mods, chart your own songs in the built-in editors, and send every score straight to the online leaderboard.</p>
           </div>
         </div>
         <div class="fe-gal">
@@ -491,8 +492,8 @@
         <div class="fe-sec-head">
           <span class="fe-sec-num">02</span>
           <div>
-            <h2 class="fe-sec-title">Built for All</h2>
-            <p class="fe-sec-sub">Why Further Engine — six things the engine does by default, without a single mod installed.</p>
+            <h2 class="fe-sec-title">What ships in the box</h2>
+            <p class="fe-sec-sub">Six things the engine already does on its own — no mods, no plugins, no setup.</p>
           </div>
         </div>
         <div class="fe-feat-list">
@@ -1199,7 +1200,7 @@
 
 <script src="assets/js/releases.js?v=20261129a" defer></script>
 <script src="assets/js/fe-config.js?v=20261202a"></script>
-<script src="assets/js/app.js?v=20261203c" defer></script>
+<script src="assets/js/app.js?v=20261203e" defer></script>
 <script src="assets/js/modpacks.js?v=20261129a" defer></script>
 <script src="assets/js/admin.js?v=20261130b" defer></script>
 <script src="assets/js/profile.js?v=20261129a" defer></script>
