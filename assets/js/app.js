@@ -3742,6 +3742,14 @@
     }
 
     // ===================== HERO STATS =====================
+    // sayiyi 0'dan hedefe saydir (motion.js yoksa duz yazar)
+    function setStatNumber(id, value) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      if (window.FE_COUNT) window.FE_COUNT(el, value);
+      else el.textContent = Number(value).toLocaleString();
+    }
+
     async function loadHeroStats() {
       try {
         const r = await feFetch(`${SB_URL}/rest/v1/rpc/get_site_stats`, {
@@ -3753,7 +3761,7 @@
         if (r.ok) {
           const d = await r.json();
           if (d && d.total_players !== undefined) {
-            document.getElementById('activePlayers').textContent = parseInt(d.total_players).toLocaleString();
+            setStatNumber('activePlayers', parseInt(d.total_players));
             // total_downloads intentionally ignored here — the download stat is
             // owned by loadReleaseInfo() and comes from the GitHub API.
             return;
@@ -3769,7 +3777,8 @@
 
         const count = r.headers.get('content-range')?.split('/')[1];
         // Never invent a number: if the count is unavailable we simply keep the dash.
-        document.getElementById('activePlayers').textContent = count ? parseInt(count).toLocaleString() : '—';
+        if (count) setStatNumber('activePlayers', parseInt(count));
+        else document.getElementById('activePlayers').textContent = '—';
       } catch(e) {
         document.getElementById('activePlayers').textContent = '—';
       }

@@ -16,48 +16,173 @@
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------------------------------------------------------- scroll reveal
-  function initReveal() {
-    if (reduced || !('IntersectionObserver' in window)) return;
+  // corentinbernadou.com tarzi: bolumler asagi kaydirildikca yumusak fade-in
+  // + yukari kayma, kartlar sirayla (stagger), sayilar 0'dan hedefe sayar.
+  // Hepsi dekoratif: JS calismazsa icerik zaten gorunur durumda.
+  var reduceQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function motionOff() { return !!(reduceQ && reduceQ.matches); }
 
-    // Only now is it safe to hide things.
-    document.documentElement.classList.add('js-reveal');
+  // Hangi ogeler, hangi sirayla, ne kadar gecikmeyle acilsin
+  var GROUPS = [
+    { sel: '.fe-hero-copy > *',                                     step: 70, kind: 'rise' },
+    { sel: '.fe-hero-visual',                                       step: 0,  kind: 'zoom' },
+    { sel: '.fe-sec-head',                                          step: 0,  kind: 'rise' },
+    { sel: '.fe-kicker',                                            step: 0,  kind: 'rise' },
+    { sel: '.fe-gal-item',                                          step: 60, kind: 'rise' },
+    { sel: '.fe-feat',                                              step: 55, kind: 'rise' },
+    { sel: '.faq-item',                                             step: 40, kind: 'rise' },
+    { sel: '.podium-card-fe',                                       step: 70, kind: 'rise' },
+    { sel: '.modpack-card',                                         step: 55, kind: 'rise' },
+    { sel: '#home-top li',                                          step: 50, kind: 'rise' },
+    { sel: '.lb-row, #lb-table tbody tr',                           step: 22, kind: 'rise' }
+  ];
 
-    var io = new IntersectionObserver(function (entries) {
+  var io = null;
+  function ensureIO() {
+    if (!('IntersectionObserver' in window)) return null;
+    if (io) return io;
+    io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
-        e.target.classList.add('is-in');
-        io.unobserve(e.target);            // reveal once, then stop watching
+        io.unobserve(e.target);
+        var el = e.target;
+        if (el.hasAttribute('data-rv')) el.classList.add('is-in');
+        var cnt = el.getAttribute('data-count');
+        if (cnt !== null) runCount(el, parseFloat(cnt), parseInt(el.getAttribute('data-dec') || '0', 10));
       });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.06 });
+    }, { rootMargin: '0px 0px -7% 0px', threshold: 0.12 });
+    return io;
+  }
 
-    document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+  function fmtNum(v, dec) {
+    if (dec > 0) {
+      var f = v.toFixed(dec);
+      // 1.0 -> 1.0, 850.25 -> 850.3 (binlik ayirici ile)
+      var p = f.split('.');
+      return Number(p[0]).toLocaleString() + '.' + p[1] + (window.FE_COUNT_SUFFIX || '');
+    }
+    return Math.round(v).toLocaleString() + (window.FE_COUNT_SUFFIX || '');
+  }
 
-    // Anything already on screen at load should not wait for a scroll event.
-    requestAnimationFrame(function () {
-      document.querySelectorAll('.reveal').forEach(function (el) {
-        var r = el.getBoundingClientRect();
-        if (r.top < window.innerHeight * 0.95) { el.classList.add('is-in'); io.unobserve(el); }
-      });
+  var counting = new WeakSet();
+  function runCount(el, target, dec, dur) {
+    if (!el || !isFinite(target) || counting.has(el)) return;
+    if (motionOff() || target === 0) { el.textContent = fmtNum(target, dec); return; }
+    counting.add(el);
+    var from = parseFloat(String(el.textContent).replace(/[^\d.-]/g, '')) || 0;
+    if (from > target) from = 0;
+    var start = performance.now();
+    dur = dur || Math.min(1400, 620 + Math.log10(Math.max(target, 10)) * 260);
+    (function frame(now) {
+      var p = Math.min(1, (now - start) / dur);
+      var eased = 1 - Math.pow(1 - p, 3);              // easeOutCubic
+      el.textContent = fmtNum(from + (target - from) * eased, dec);
+      if (p < 1) requestAnimationFrame(frame);
+      else { el.textContent = fmtNum(target, dec); counting.delete(el); }
+    })(start);
+  }
+
+  function tagEl(el, delay, kind) {
+    if (!el || el.hasAttribute('data-rv')) return;
+    el.setAttribute('data-rv', kind || 'rise');
+    if (delay) el.style.setProperty('--rv-d', delay + 'ms');
+    var ob = ensureIO();
+    if (ob) ob.observe(el); else el.classList.add('is-in');
+  }
+
+  function scan() {
+    if (motionOff()) return;
+    document.documentElement.classList.add('js-reveal');
+    GROUPS.forEach(function (g) {
+      var list = document.querySelectorAll(g.sel);
+      for (var i = 0; i < list.length; i++) {
+        var delay = g.step ? Math.min(i, 9) * g.step : 0;
+        tagEl(list[i], delay, g.kind);
+      }
     });
+    // [data-count] isaretli sayilar (HTML'den veya JS'ten)
+    var nums = document.querySelectorAll('[data-count]');
+    for (var j = 0; j < nums.length; j++) {
+      var el = nums[j];
+      if (el.getAttribute('data-count-done') === '1') continue;
+      var ob2 = ensureIO();
+      if (ob2) ob2.observe(el); else el.textContent = el.getAttribute('data-count');
+      el.setAttribute('data-count-done', '1');
+    }
+  }
+  window.feRevealScan = scan;
 
-    // Safety net: content must never stay invisible. If anything is still
-    // hidden after 4s (observer wedged, print stylesheet, odd browser), show
-    // it unconditionally — a missed animation beats a blank section.
+  // Sayac API'si: window.FE_COUNT(el, 150, {decimals:1})   -> 0'dan 150'ye
+  window.FE_COUNT = function (el, value, opts) {
+    if (!el) return;
+    opts = opts || {};
+    var dec = opts.decimals || 0;
+    if (motionOff() || !('IntersectionObserver' in window)) { el.textContent = fmtNum(value, dec); return; }
+    el.setAttribute('data-count', String(value));
+    if (dec) el.setAttribute('data-dec', String(dec));
+    var ob = ensureIO();
+    if (!ob) { el.textContent = fmtNum(value, dec); return; }
+    ob.observe(el);
+  };
+
+  function initReveal() {
+    scan();
+    // SPA: sayfa degisince ve gec gelen icerik (liderlik tablosu, surumler) icin yeniden tara
+    var t = null;
+    function rescan() { clearTimeout(t); t = setTimeout(scan, 120); }
+    window.addEventListener('hashchange', rescan);
+    window.addEventListener('load', rescan);
+    setTimeout(scan, 900);
+    setTimeout(scan, 2600);
+    if ('MutationObserver' in window) {
+      var mo = new MutationObserver(function () { rescan(); });
+      document.querySelectorAll('.page').forEach(function (pg) {
+        mo.observe(pg, { childList: true, subtree: true });
+      });
+      // Sadece ilk 20 sn dinle: sonsuz gozlem maliyeti olmasin
+      setTimeout(function () { mo.disconnect(); }, 20000);
+    }
+    // Guvenlik agi: observer bir sekilde calismazsa icerik asla gizli kalmasin
     setTimeout(function () {
-      document.querySelectorAll('.reveal:not(.is-in)').forEach(function (el) {
+      document.querySelectorAll('[data-rv]:not(.is-in)').forEach(function (el) {
         var r = el.getBoundingClientRect();
-        if (r.top < window.innerHeight * 1.5) el.classList.add('is-in');
+        if (r.top < window.innerHeight * 1.4) el.classList.add('is-in');
       });
     }, 4000);
-
-    // Printing must show everything.
     if (window.matchMedia) {
-      var mq = window.matchMedia('print');
-      var showAll = function () {
-        document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('is-in'); });
-      };
-      if (mq.addEventListener) mq.addEventListener('change', showAll);
+      var showAll = function () { document.querySelectorAll('[data-rv]').forEach(function (el) { el.classList.add('is-in'); }); };
       window.addEventListener('beforeprint', showAll);
+      var mqp = window.matchMedia('print');
+      if (mqp.addEventListener) mqp.addEventListener('change', function (e) { if (e.matches) showAll(); });
+    }
+  }
+
+  // --------------------------------------------------- header + yukari cik
+  function initScrollUI() {
+    var bar = document.querySelector('.Bar') || document.querySelector('header');
+    var lastY = -1;
+    function onScroll() {
+      var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+      if (y === lastY) return;
+      lastY = y;
+      if (bar) bar.classList.toggle('fe-scrolled', y > 8);
+      var t = document.getElementById('fe-to-top');
+      if (t) t.classList.toggle('is-on', y > 620);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    var btn = document.getElementById('fe-to-top');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'fe-to-top';
+      btn.type = 'button';
+      btn.setAttribute('aria-label', 'Yukari cik');
+      btn.innerHTML = '<i class="fa-solid fa-chevron-down" aria-hidden="true"></i>';
+      btn.addEventListener('click', function () {
+        window.scrollTo({ top: 0, behavior: motionOff() ? 'auto' : 'smooth' });
+      });
+      document.body.appendChild(btn);
     }
   }
 
@@ -154,6 +279,7 @@
 
   function boot() {
     initReveal();
+    initScrollUI();
     initHero();
     bootTop();
   }

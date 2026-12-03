@@ -1356,3 +1356,58 @@ html[data-theme="light"] .st-msg.err{ color:#b42318; }
 @media (min-width:640px){
   .st-grid{ grid-template-columns:repeat(3,1fr); }
 }
+
+/* ============================================================================
+   HAREKET KATMANI — scroll fade-in, sayac, yukari cik
+   (corentinbernadou.com hissi: icerik asagi kaydirildikca yumusak acilir)
+   ============================================================================ */
+html{ scroll-behavior: smooth }
+@media (prefers-reduced-motion: reduce){ html{ scroll-behavior: auto } }
+
+html.js-reveal [data-rv="rise"]{
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  transition: opacity .78s cubic-bezier(.22,.61,.36,1), transform .78s cubic-bezier(.22,.61,.36,1);
+  transition-delay: var(--rv-d, 0ms);
+}
+html.js-reveal [data-rv="zoom"]{
+  opacity: 0;
+  transform: scale(.965);
+  transition: opacity .9s cubic-bezier(.22,.61,.36,1), transform .9s cubic-bezier(.22,.61,.36,1);
+  transition-delay: var(--rv-d, 0ms);
+}
+html.js-reveal [data-rv].is-in{ opacity: 1; transform: none }
+
+@media (prefers-reduced-motion: reduce){
+  html.js-reveal [data-rv]{ opacity: 1 !important; transform: none !important; transition: none !important }
+  #fe-to-top{ transition: none !important }
+}
+
+/* 0 -> N sayarken satir genisligi ziplamasin */
+[data-count]{ font-variant-numeric: tabular-nums }
+
+/* header: kaydirinca ince golge (icerik ayrissin) */
+.Bar.fe-scrolled{
+  box-shadow: 0 12px 34px rgba(0,0,0,.55);
+  border-bottom-color: var(--line-2) !important;
+}
+html[data-theme="light"] .Bar.fe-scrolled{ box-shadow: 0 10px 26px rgba(16,20,26,.12) }
+
+/* yukari cik dugmesi */
+#fe-to-top{
+  position: fixed; right: 18px; bottom: 18px; z-index: 900;
+  width: 44px; height: 44px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 13px; cursor: pointer;
+  border: 1px solid var(--accent-line);
+  background: rgba(18,21,26,.9);
+  background: color-mix(in srgb, var(--surface-2) 88%, transparent);
+  color: var(--accent);
+  opacity: 0; transform: translateY(14px); pointer-events: none;
+  transition: opacity .32s ease, transform .32s ease, background .2s ease, border-color .2s ease;
+  backdrop-filter: blur(8px);
+}
+#fe-to-top.is-on{ opacity: 1; transform: none; pointer-events: auto }
+#fe-to-top:hover{ background: var(--accent-soft); border-color: var(--accent) }
+#fe-to-top i{ font-size: 14px; transform: rotate(180deg) }
+@media (max-width: 600px){ #fe-to-top{ right: 12px; bottom: 12px; width: 40px; height: 40px } }
