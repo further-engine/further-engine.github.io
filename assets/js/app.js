@@ -1049,7 +1049,9 @@
       var k = r.reason || '';
       var base = ST_ERR[k] || ('Hata: ' + (k || 'bilinmiyor'));
       if (k === 'cok_hizli' && r.bekle) base = 'Çok sık denedin — ' + r.bekle + ' saniye bekle.';
-      if (k === 'yanlis' && r.kalan != null) base = 'Kod yanlış. Kalan deneme: ' + r.kalan;
+      if (k === 'cok_fazla' && r.kalan_dk) base = 'Saatlik kod sınırı doldu — ' + r.kalan_dk + ' dakika sonra tekrar dene.';
+      if (k === 'yanlis' && r.kalan != null) base = 'Kod yanlış. En son gelen maildeki kodu gir. Kalan deneme: ' + r.kalan;
+      if (k === 'yanlis' && r.kalan == null) base = 'Kod yanlış. En son gelen maildeki kodu gir.';
       return base;
     }
 
@@ -1118,7 +1120,10 @@
         pill.className = 'st-pill' + (twofa ? ' on' : '');
       }
       var btn = document.getElementById('st-2fa-btn');
-      if (btn) btn.textContent = twofa ? 'KAPAT' : 'AÇ';
+      if (btn) {
+        btn.dataset.base = twofa ? 'KAPAT' : 'AÇ';
+        if (!btn._cdT) { btn.textContent = btn.dataset.base; btn.disabled = false; }
+      }
       var showVerify = twofa && stData.oturum_dogrulandi === false;
       var vs = document.getElementById('st-verify-session');
       if (vs) vs.style.display = showVerify ? '' : 'none';
@@ -1161,6 +1166,28 @@
     }
 
     // ---- 2FA aç/kapat ----
+    function stCooldown(sec) {
+      var btn = document.getElementById('st-2fa-btn');
+      if (!btn) return;
+      if (!btn.dataset.base) btn.dataset.base = btn.textContent || 'AÇ';
+      if (typeof sec === 'number' && sec > 0) btn.dataset.cd = String(Math.ceil(sec));
+      if (btn._cdT) { clearInterval(btn._cdT); btn._cdT = null; }
+      var tick = function () {
+        var left = parseInt(btn.dataset.cd || '0', 10);
+        if (!(left > 0)) {
+          if (btn._cdT) { clearInterval(btn._cdT); btn._cdT = null; }
+          btn.disabled = false;
+          btn.textContent = btn.dataset.base;
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = btn.dataset.base + ' (' + left + ')';
+        btn.dataset.cd = String(left - 1);
+      };
+      btn._cdT = setInterval(tick, 1000);
+      tick();
+    }
+
     function twofaToggle() {
       if (!stToken()) { showToast('Önce giriş yap.', 'err'); return; }
       if (!stData) { settingsLoad(true); showToast('Ayarlar yükleniyor — bir saniye sonra tekrar bas.', 'info'); return; }
@@ -1175,17 +1202,24 @@
       stMsg('st-2fa-msg', 'Kod gönderiliyor…', true);
       stRpc(call).then(function (r) {
         if (r && r.gerekmiyor) { stMsg('st-2fa-msg', 'Bu hesap için doğrulama gerekmiyor.', false); return; }
-        if (!r || !r.ok) { stMsg('st-2fa-msg', stErr(r), false); return; }
+        if (!r || !r.ok) {
+          var em = stErr(r);
+          stMsg('st-2fa-msg', em, false);
+          if (r && r.reason === 'cok_hizli' && r.bekle) stCooldown(r.bekle);
+          else if (r && r.reason === 'cok_fazla' && r.kalan_dk) stCooldown(r.kalan_dk * 60);
+          return;
+        }
         st2fa = { mode: mode, challenge: r.challenge };
         var box = document.getElementById('st-2fa-box');
         if (box) box.style.display = '';
         var sub = document.getElementById('st-2fa-sub');
-        if (sub) sub.textContent = (r.hedef || 'e-posta adresine') + ' adresine 6 haneli kod gönderdik (10 dakika geçerli).';
+        if (sub) sub.textContent = (r.hedef || 'e-posta adresine') + ' adresine 6 haneli kod gönderdik (10 dakika geçerli). Mail gelmezse spam/gereksiz klasörüne bak.';
         stMsg('st-2fa-msg', '', true);
         var inp = document.getElementById('st-2fa-code');
         if (inp) { inp.value = ''; inp.focus(); }
         try { if (box && box.scrollIntoView) box.scrollIntoView({ block: 'nearest' }); } catch (e) {}
         showToast((r.hedef || 'E-posta adresine') + ' kodu gönderildi.', 'ok');
+        stCooldown(30);
       }).catch(function (e) {
         var m = e.message === 'twofa_required' ? ST_ERR.twofa_required : ('Kod gönderilemedi: ' + e.message);
         stMsg('st-2fa-msg', m, false);
