@@ -113,6 +113,8 @@
     },
     'admin-tab':           (el) => call('adminTab', [el.dataset.arg]),
     'admin-refresh':       () => call('adminRefresh', []),
+    'media-dry':           () => call('mediaDryScan', []),
+    'media-cleanup':       () => call('mediaCleanup', []),
     'admin-toggle-hidden': (el) => call('adminToggleHidden', [el.dataset.arg, el.dataset.val === 'true']),
     'admin-toggle-banned': (el) => call('adminToggleBanned', [el.dataset.arg, el.dataset.val === 'true', el.dataset.name]),
     'admin-hide-group':    (el) => call('adminHideGroup', [el.dataset.arg])

@@ -17,7 +17,8 @@
   var catalogPromise = null;
   var state = { items: [], balance: null, cat: 'frame', equipped: {}, note: '', busy: '' };
 
-  var CAT_LABEL = { frame: 'Frames', banner: 'Banners', title: 'Titles', name_color: 'Name colors' };
+  var CAT_LABEL = { frame: 'Frames', name_color: 'Name colors' };
+  var LIVE_CATS = ['frame', 'name_color'];
   var RARITY_TR = { common: 'COMMON', uncommon: 'UNCOMMON', rare: 'RARE', epic: 'EPIC', legendary: 'LEGENDARY' };
 
   function fe() { return window.FE || window.FurtherEngine || {}; }
@@ -253,7 +254,7 @@
         render();
         return;
       }
-      state.items = r.items || [];
+      state.items = (r.items || []).filter(function (it) { return LIVE_CATS.indexOf(it.category) >= 0; });
       state.balance = r.bakiye;
       state.equipped = r.equipped || {};
       setNote('');

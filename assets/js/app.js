@@ -1828,6 +1828,18 @@
       const label = btn ? btn.textContent : '';
       if (btn) { btn.disabled = true; btn.textContent = 'DELETING...'; }
       try {
+        // Hesap silinmeden once kendi avatar/banner dosyalarini temizle:
+        // aksi halde depolamada sahipsiz (orphan) dosyalar kaliyor.
+        try {
+          const uid0 = safeGet('peu_uid');
+          const av0 = safeGet('peu_avatar');
+          const bn0 = safeGet('peu_banner');
+          if (uid0) {
+            if (av0) await deleteOldAvatar(uid0, av0).catch(() => {});
+            if (bn0) await deleteOldBanner(uid0, bn0).catch(() => {});
+          }
+        } catch (e) {}
+
         const r = await feFetch(`${SB_URL}/rest/v1/rpc/delete_my_account`, {
           method: 'POST',
           headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
@@ -2329,6 +2341,30 @@
       const file = e.target.files[0];
       if (!file) return;
 
+      // Banner yuklemek 300+ UP bakiyesi ister (UP harcanmaz). Dosya yuklenmeden
+      // once bakiyeyi kontrol et; aksi halde sahipsiz dosya depoda kalir.
+      const hasBanner = !!document.querySelector('#ps-banner-preview img');
+      if (!hasBanner) {
+        const inputEl = e.target;
+        feFetch(`${SB_URL}/rest/v1/rpc/fe_up_balance`, {
+          method: 'POST',
+          headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
+          body: '{}'
+        }).then(r => r.json()).then(j => {
+          if (j && j.ok && j.banner_ok === false) {
+            setBannerMsg('Custom banner requires a ' + (j.banner_min_up || 300) + ' UP balance (it is not spent). You have ' +
+              (j.bakiye || 0) + ' UP — ' + Math.max(0, (j.banner_min_up || 300) - (j.bakiye || 0)) + ' UP short.', true);
+            if (inputEl) inputEl.value = '';
+            return;
+          }
+          acceptBannerFile(file);
+        }).catch(() => acceptBannerFile(file));
+        return;
+      }
+      acceptBannerFile(file);
+    }
+
+    function acceptBannerFile(file) {
       if (!['image/png','image/jpeg','image/webp'].includes(file.type)) {
         setBannerMsg('Only PNG, JPG or WEBP files are allowed for banner.', true);
         return;
@@ -2768,11 +2804,21 @@
         })
       });
 
-        if (!r.ok) {
-          const err = await r.json().catch(() => ({}));
-          const rawMsg = err.message || err.error || ('HTTP ' + r.status);
-          console.error('fe_profile_save error:', err);
-          throw new Error('Profile update failed. ' + (rawMsg ? '(' + rawMsg + ')' : ''));
+        const saved = await r.json().catch(() => ({ ok: r.ok }));
+        if (!r.ok || (saved && saved.ok === false)) {
+          const reason = (saved && saved.reason) || '';
+          const map = {
+            banner_up_gerekli: 'Custom banner requires a balance of ' + ((saved && saved.gerekli) || 300) +
+              ' UP (not spent). You have ' + ((saved && saved.bakiye) || 0) + ' UP — ' +
+              ((saved && saved.eksik) || 0) + ' UP short.',
+            ulke_uzun: 'Country name is too long.',
+            no_auth: 'Session expired — sign in again.'
+          };
+          const msg = map[reason] || ('Profile update failed' + (reason ? ' (' + reason + ')' : '') + '.');
+          setProfileMsg(msg, true);
+          saveBtn.disabled = false;
+          saveBtn.innerHTML = 'SAVE CHANGES';
+          return;
         }
         
         if (pendingAvatarFile && newAvatarFilename) {
@@ -3781,6 +3827,46 @@
       else el.textContent = Number(value).toLocaleString();
     }
 
+    // ---- depolama temizligi (sahipsiz avatar/banner dosyalari) ----
+    async function mediaScan(dry) {
+      const out = document.getElementById('admin-media-out');
+      const btnDry = document.querySelector('[data-act="media-dry"]');
+      const btnDel = document.querySelector('[data-act="media-cleanup"]');
+      if (btnDry) btnDry.disabled = true;
+      if (btnDel) btnDel.disabled = true;
+      if (out) out.textContent = dry ? 'Taranıyor…' : 'Siliniyor…';
+      try {
+        const token = await getValidToken();
+        if (!token) { if (out) out.textContent = 'Oturum yok.'; return; }
+        const r = await fetch(`${SB_URL}/functions/v1/media-cleanup?dry=${dry ? 1 : 0}`, {
+          method: 'POST',
+          headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + token }
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.error) {
+          if (out) out.textContent = 'Hata: ' + (j.error || ('HTTP ' + r.status));
+          return;
+        }
+        const parts = [];
+        parts.push('Kullanımdaki dosya: ' + j.used_files);
+        parts.push('Sahipsiz dosya: ' + j.orphans + '  (' +
+          Object.keys(j.orphan_by_bucket || {}).map(k => k + ': ' + j.orphan_by_bucket[k]).join(', ') + ')');
+        if (!dry) parts.push('Silinen: ' + j.removed + (j.errors && j.errors.length ? '  HATA: ' + JSON.stringify(j.errors) : ''));
+        else parts.push('Silme için "Sahipsizleri sil" düğmesine bas.');
+        if (out) out.textContent = parts.join('\n');
+      } catch (e) {
+        if (out) out.textContent = 'Bağlantı hatası: ' + (e.message || e);
+      } finally {
+        if (btnDry) btnDry.disabled = false;
+        if (btnDel) btnDel.disabled = false;
+      }
+    }
+    function mediaDryScan() { return mediaScan(true); }
+    function mediaCleanup() {
+      if (!window.confirm('Sahipsiz TÜM avatar/banner dosyaları kalıcı olarak silinecek. Emin misin?')) return;
+      return mediaScan(false);
+    }
+
     async function loadHeroStats() {
       try {
         const r = await feFetch(`${SB_URL}/rest/v1/rpc/get_site_stats`, {
@@ -4318,6 +4404,8 @@
       // navigation + chrome
       showPage: showPage,
       showToast: showToast,
+      mediaDryScan: mediaDryScan,
+      mediaCleanup: mediaCleanup,
       toggleMobileNav: toggleMobileNav,
       closeMobileNav: closeMobileNav,
       toggleUserMenu: toggleUserMenu,

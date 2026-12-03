@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="assets/css/app.css?v=20261129a">
 <link rel="stylesheet" href="assets/css/icons.css?v=20261203e">
 <link rel="stylesheet" href="assets/css/sniro.css?v=20261130c">
-<link rel="stylesheet" href="assets/css/fe26.css?v=20261203g">
+<link rel="stylesheet" href="assets/css/fe26.css?v=20261203h">
 <script src="assets/js/theme.js?v=20261130a"></script>
 <style>
   /* hide mobile toggle on desktop, show on narrow */
@@ -357,6 +357,7 @@
       </div>
       <div class="mt-6">
         <label class="text-xs font-semibold text-slate-400 tracking-wider mb-1.5 block">PROFILE BANNER</label>
+        <p class="text-[11px] text-slate-500 mb-2" style="font-family:Inter,sans-serif; line-height:1.6">Your own image across the top of your profile. Uploading needs a <b style="color:#c4b5fd">300+ UP</b> balance — UP is <b>not</b> spent. One banner at a time; a new upload replaces the old file.</p>
         <div data-act="pick-file" data-arg="banner-file-input" class="relative w-full h-[92px] rounded-xl border border-white/10 bg-[#0f0f0f] overflow-hidden cursor-pointer group flex items-center justify-center" id="ps-banner-preview">
           <div class="absolute inset-0 bg-gradient-to-b from-black/10 to-black/30"></div>
           <div id="ps-banner-content" class="relative z-10 text-center">
@@ -726,7 +727,7 @@
           <span class="fe-sec-num">04</span>
           <div>
             <h2 class="fe-sec-title">Cosmetics shop</h2>
-            <p class="fe-sec-sub">Spend Ultra Points on frames, banners, titles and name colours. Everything here is cosmetic — no gameplay advantage, ever.</p>
+            <p class="fe-sec-sub">Spend Ultra Points on profile frames and name colours. Everything here is cosmetic — no gameplay advantage, ever. Titles and banners are not for sale.</p>
           </div>
         </div>
 
@@ -734,8 +735,6 @@
           <div class="fe-shop-bal"><span>BALANCE</span><b id="shop-balance">—</b><i>UP</i></div>
           <div class="fe-shop-tabs" role="tablist" aria-label="Shop categories">
             <button type="button" class="fe-shop-tab is-on" data-cat="frame" role="tab">Frames</button>
-            <button type="button" class="fe-shop-tab" data-cat="banner" role="tab">Banners</button>
-            <button type="button" class="fe-shop-tab" data-cat="title" role="tab">Titles</button>
             <button type="button" class="fe-shop-tab" data-cat="name_color" role="tab">Name colours</button>
           </div>
           <span class="fe-shop-owned" id="shop-owned">—</span>
@@ -744,7 +743,7 @@
         <div id="shop-note" class="fe-shop-note"></div>
         <div id="shop-grid" class="fe-shop-grid"></div>
 
-        <p class="fe-shop-fine">Frames appear everywhere your avatar does — profile, leaderboard and the home strip. Renaming your account costs <b>250 UP</b> (once per 24 hours).</p>
+        <p class="fe-shop-fine">Frames appear everywhere your avatar does. Renaming your account costs <b>250 UP</b> (once per 24 hours). Uploading a custom banner needs a balance of <b>300 UP</b> — it is <b>not</b> spent.</p>
       </div>
     </div>
   </div>
@@ -1167,6 +1166,20 @@
           <a href="#/" class="FunkinButton" style="display:inline-block; margin-top:12px; padding:8px 14px; border-radius:999px; text-decoration:none; font-size:12px">Back to home</a>
         </div>
         <div id="admin-body" class="hidden" style="text-align:left; margin-top:14px">
+          <div style="background:#0f0f0f; border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:12px 14px; margin-bottom:12px">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px">
+              <i class="fa-solid fa-trash-can" style="color:#c4b5fd"></i>
+              <span style="font-family:'VCR OSD Mono', monospace; font-size:13px; color:#fff">DEPOLAMA TEMİZLİĞİ</span>
+            </div>
+            <p style="font-size:11.5px; line-height:1.7; color:#9aa0b6; margin:0 0 10px 0; font-family:Inter,sans-serif">
+              Profilinde kullanılmayan (silinmiş hesaplardan kalan) avatar ve banner dosyalarını temizler. Önce tara, sonra sil.
+            </p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap">
+              <button type="button" data-act="media-dry" class="FunkinButton" style="padding:7px 14px; border-radius:999px; font-size:11px">TARA</button>
+              <button type="button" data-act="media-cleanup" class="FunkinButton" style="padding:7px 14px; border-radius:999px; font-size:11px; border-color:rgba(239,68,68,.35); color:#fca5a5">SAHİPSİZLERİ SİL</button>
+            </div>
+            <pre id="admin-media-out" style="margin:10px 0 0 0; white-space:pre-wrap; font-family:'VCR OSD Mono', monospace; font-size:11px; color:#c4b5fd"></pre>
+          </div>
           <div id="admin-overview" style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px"></div>
           <div style="display:flex; justify-content:center; margin-bottom:12px">
             <div style="display:inline-flex; flex-wrap:wrap; justify-content:center; background:#0f0f0f; border:1px solid rgba(255,255,255,.08); border-radius:999px; padding:3px" role="tablist">
@@ -1233,14 +1246,14 @@
 
 <script src="assets/js/releases.js?v=20261129a" defer></script>
 <script src="assets/js/fe-config.js?v=20261202a"></script>
-<script src="assets/js/app.js?v=20261203g" defer></script>
+<script src="assets/js/app.js?v=20261203h" defer></script>
 <script src="assets/js/modpacks.js?v=20261129a" defer></script>
 <script src="assets/js/admin.js?v=20261130b" defer></script>
-<script src="assets/js/profile.js?v=20261203g" defer></script>
-<script src="assets/js/router.js?v=20261203g" defer></script>
+<script src="assets/js/profile.js?v=20261203h" defer></script>
+<script src="assets/js/router.js?v=20261203h" defer></script>
 <script src="assets/js/motion.js?v=20261203f" defer></script>
 <script src="assets/js/ux.js?v=20261129a" defer></script>
-<script src="assets/js/shop.js?v=20261203g" defer></script>
+<script src="assets/js/shop.js?v=20261203h" defer></script>
 <script src="assets/js/actions.js?v=20261203a" defer></script>
 </body>
 </html>
