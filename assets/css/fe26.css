@@ -1254,3 +1254,105 @@ html[data-theme="light"] .fe-aw-card{ box-shadow: 0 30px 70px -34px rgba(12,16,2
   border-color: rgba(251,146,60,.85);
 }
 .fe-captcha .fe-cap-retry{ display:block }
+
+/* ============================================================
+   AYARLAR SAYFASI (settings) — v16
+   Koyu varsayılan, açık tema destekli.
+   ============================================================ */
+.st-card{
+  background:#0f0f12; border:1px solid rgba(255,255,255,.08);
+  border-radius:16px; padding:16px 16px 14px 16px;
+}
+.st-row{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:9px 0; border-bottom:1px solid rgba(255,255,255,.055);
+}
+.st-row-last{ border-bottom:0; }
+.st-k{
+  font-family:'VCR OSD Mono', monospace; font-size:11px; letter-spacing:.14em;
+  color:#8b8aa0; white-space:nowrap;
+}
+.st-v{ font-family:'VCR OSD Mono', monospace; font-size:13px; color:#ffffff; text-align:right; word-break:break-all; }
+.st-desc{ font-family:Inter,sans-serif; font-size:12.5px; line-height:1.65; color:#9aa0b6; margin:0; }
+.st-hint{ font-family:Inter,sans-serif; font-size:11.5px; line-height:1.6; color:#6f7386; }
+.st-hint code{ font-family:'VCR OSD Mono', monospace; font-size:11px; color:#c4b5fd; }
+
+.st-pill{
+  font-family:'VCR OSD Mono', monospace; font-size:10px; letter-spacing:.12em;
+  padding:3px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.14);
+  color:#9aa0b6; background:rgba(255,255,255,.04);
+}
+.st-pill.on{ color:#6ee7b7; border-color:rgba(16,185,129,.45); background:rgba(16,185,129,.12); }
+
+.st-msg{ font-family:Inter,sans-serif; font-size:12px; line-height:1.6; min-height:16px; margin-top:8px; color:#9aa0b6; }
+.st-msg.ok{ color:#6ee7b7; }
+.st-msg.err{ color:#fca5a5; }
+
+.st-grid{ display:grid; grid-template-columns:1fr; gap:8px; }
+.st-input{ width:100%; padding:11px 14px; border-radius:12px; font-size:13px; }
+
+/* görünüm seçenekleri */
+.st-theme{
+  display:flex; align-items:center; gap:10px; padding:10px 14px;
+  border-radius:12px; border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.03);
+  font-family:'VCR OSD Mono', monospace; font-size:12px; color:#e8e6f0; cursor:pointer;
+  transition:border-color .15s, background .15s;
+}
+.st-theme:hover{ border-color:rgba(196,181,253,.5); }
+.st-theme.active{ border-color:#c4b5fd; background:rgba(124,58,237,.14); color:#fff; }
+.st-swatch{
+  width:26px; height:26px; border-radius:8px; border:1px solid #2a2140; display:block;
+}
+
+/* aç/kapa anahtarı */
+.st-switch{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  width:100%; padding:11px 2px; border:0; border-bottom:1px solid rgba(255,255,255,.055);
+  background:transparent; cursor:pointer; text-align:left;
+}
+.st-switch:last-of-type{ border-bottom:0; }
+.st-switch-label{ font-family:Inter,sans-serif; font-size:13px; color:#d7d5e3; }
+.st-knob{
+  position:relative; width:40px; height:22px; border-radius:999px; flex-shrink:0;
+  background:rgba(255,255,255,.12); transition:background .16s;
+}
+.st-knob::after{
+  content:''; position:absolute; top:3px; left:3px; width:16px; height:16px;
+  border-radius:50%; background:#fff; transition:transform .16s;
+}
+.st-switch[aria-pressed="true"] .st-knob{ background:linear-gradient(90deg,#f97316,#22c55e); }
+.st-switch[aria-pressed="true"] .st-knob::after{ transform:translateX(18px); }
+
+/* güvenlik olayları */
+.st-events{ display:flex; flex-direction:column; gap:6px; }
+.st-ev{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  font-family:Inter,sans-serif; font-size:12px; color:#9aa0b6;
+  border-bottom:1px solid rgba(255,255,255,.045); padding-bottom:6px;
+}
+.st-ev:last-child{ border-bottom:0; padding-bottom:0; }
+.st-ev b{ font-family:'VCR OSD Mono', monospace; font-size:11px; color:#c4b5fd; font-weight:400; }
+.st-ev span{ font-family:'VCR OSD Mono', monospace; font-size:10.5px; color:#6f7386; }
+
+/* açık tema */
+html[data-theme="light"] .st-card{ background:#ffffff; border-color:rgba(20,16,40,.1); }
+html[data-theme="light"] .st-row{ border-bottom-color:rgba(20,16,40,.075); }
+html[data-theme="light"] .st-v{ color:#15121f; }
+html[data-theme="light"] .st-k{ color:#6b6880; }
+html[data-theme="light"] .st-desc{ color:#5b5870; }
+html[data-theme="light"] .st-hint{ color:#7b7890; }
+html[data-theme="light"] .st-hint code{ color:#6d28d9; }
+html[data-theme="light"] .st-switch{ border-bottom-color:rgba(20,16,40,.075); }
+html[data-theme="light"] .st-switch-label{ color:#2b2740; }
+html[data-theme="light"] .st-knob{ background:rgba(20,16,40,.16); }
+html[data-theme="light"] .st-theme{ border-color:rgba(20,16,40,.12); background:#fff; color:#2b2740; }
+html[data-theme="light"] .st-theme.active{ border-color:#7c3aed; background:rgba(124,58,237,.08); color:#1b1730; }
+html[data-theme="light"] .st-ev{ color:#5b5870; }
+html[data-theme="light"] .st-ev b{ color:#6d28d9; }
+html[data-theme="light"] .st-msg{ color:#5b5870; }
+html[data-theme="light"] .st-msg.ok{ color:#047857; }
+html[data-theme="light"] .st-msg.err{ color:#b42318; }
+
+@media (min-width:640px){
+  .st-grid{ grid-template-columns:repeat(3,1fr); }
+}

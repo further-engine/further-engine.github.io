@@ -28,6 +28,7 @@
     faq:      { hash: 'faq',         title: 'FAQ — Further Engine',                                                desc: 'Answers to the most common Further Engine questions: installation, mod support, accounts, cloud saves and platform availability.' },
     credits:  { hash: 'credits',     title: 'Credits — Further Engine',                                            desc: 'The people and projects behind Further Engine, the community-built Psych Engine fork.' },
     profile:  { hash: 'u',           title: 'Player Profile — Further Engine',                                     desc: 'View player profile, stats, level, Ultra Points and achievements on Further Engine.' },
+    settings: { hash: 'settings',    title: 'Ayarlar — Further Engine',                                           desc: 'Hesap, güvenlik, görünüm ve gizlilik ayarları.', noindex: true },
     admin:    { hash: 'admin',       title: 'Moderation — Further Engine',                                         desc: 'Staff-only moderation tools.', noindex: true }
   };
 

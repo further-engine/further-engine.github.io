@@ -83,6 +83,23 @@
     'save-profile':        () => call('saveProfile', []),
     'check-username':      () => call('checkUsernameAvail', []),
     'copy-profile-link':   () => call('profileCopyLink', []),
+    'settings-tab':        (el) => call('settingsTab', [el.dataset.arg]),
+    'set-theme':           (el) => call('stSetTheme', [el.dataset.arg]),
+    'twofa-toggle':        () => call('twofaToggle', []),
+    'twofa-confirm':       () => call('twofaConfirm', []),
+    'twofa-cancel':        () => call('twofaCancel', []),
+    'twofa-resend':        () => call('twofaToggle', []),
+    'twofa-login-verify':  () => call('twofaLoginVerify', []),
+    'twofa-login-resend':  () => call('twofaLoginResend', []),
+    'twofa-login-cancel':  () => call('twofaLoginCancel', []),
+    'change-pass':         () => call('changePassword', []),
+    'email-change-start':  () => call('emailChangeStart', []),
+    'email-change-confirm':() => call('emailChangeConfirm', []),
+    'email-change-cancel': () => call('emailChangeCancel', []),
+    'signout-others':      () => call('signoutOthers', []),
+    'notify-toggle':       (el) => call('notifyToggle', [el.dataset.arg]),
+    'privacy-toggle':      () => call('privacyToggle', []),
+    'settings-send-reset': () => call('settingsSendReset', []),
     'modpacks-refresh':    () => call('loadModpacks', [true]),
     'lb-tab':              (el) => call('switchLBTab', [el.dataset.arg]),
     'lb-country-chip':     (el) => call('setLBCountry', [el.dataset.arg]),
@@ -120,6 +137,15 @@
     'username': () => call('onUsernameInput', []),
     'lb-search': (el) => call('lbSearch', [el.value])
   };
+
+  // 6 haneli kod alanlarında Enter = onayla
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    const id = e.target && e.target.id;
+    if (id === 't2-code') { e.preventDefault(); call('twofaLoginVerify', []); }
+    else if (id === 'st-2fa-code') { e.preventDefault(); call('twofaConfirm', []); }
+    else if (id === 'st-mail-code') { e.preventDefault(); call('emailChangeConfirm', []); }
+  });
 
   document.addEventListener('input', function (e) {
     const el = e.target.closest('[data-input]');

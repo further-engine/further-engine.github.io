@@ -453,6 +453,9 @@
       
       window.scrollTo(0, 0);
       
+      // Settings sayfası açıldığında hesap/güvenlik verisini tazele
+      if (id === 'settings') { try { settingsLoad(false); } catch (e) { console.warn(e); } }
+
       // Load leaderboard if needed
       if ((id === 'online' || id === 'home') && !lbLoaded) {
         lbLoaded = true;
@@ -873,6 +876,15 @@
       setTimeout(function () {
         if (window.FE && typeof window.FE.adminCheckAccess === 'function') window.FE.adminCheckAccess();
       }, 0);
+
+      // Giriş yapan herkes Ayarlar sekmesini görür.
+      ['nav-settings','nav-settings-mobile'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('hidden');
+        if (id.indexOf('-mobile') > -1) el.classList.add('flex');
+      });
+      stData = null;
       const initials = (username || '?').substring(0, 2).toUpperCase();
 
       // Update user menu banner (beautiful banner strip)
@@ -942,13 +954,16 @@
       SENSITIVE_KEYS.forEach(k => secRemove(k));
       ['peu_user','peu_email','peu_avatar','peu_banner','peu_uid','peu_country'].forEach(k => safeRemove(k));
 
-      // Drop the Admin tab and bounce off the admin page.
-      ['nav-admin','nav-admin-mobile'].forEach(id => {
+      // Drop the Admin + Settings tabs and bounce off their pages.
+      ['nav-admin','nav-admin-mobile','nav-settings','nav-settings-mobile'].forEach(id => {
         const el = document.getElementById(id);
         if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
       });
       const adminPage = document.getElementById('page-admin');
       if (adminPage && adminPage.classList.contains('active')) showPage('home');
+      const stPage = document.getElementById('page-settings');
+      if (stPage && stPage.classList.contains('active')) showPage('home');
+      stData = null; st2fa = null; stMail = null; pending2fa = null;
       
       const authHtml = `
         <button type="button" data-act="open-modal" data-arg="login" class="px-5 py-[9px] text-xs font-semibold tracking-wider border border-white/10 hover:border-white/20 transition-colors text-slate-300 hover:text-white px-4 rounded-3xl text-[13px]">
@@ -973,6 +988,423 @@
       showToast('Signed out successfully.', 'ok');
     }
     
+    // ===================== SETTINGS / SECURITY STATE =====================
+    // 2FA girişi sırasında token'lar localStorage'a YAZILMAZ; doğrulama bitene
+    // kadar sadece bellekte tutulur. Böylece kodu bilmeyen biri oturumu kalıcı
+    // hale getiremez.
+    var pending2fa = null;      // { access, refresh, user, challenge, mode }
+    var stData = null;          // fe_security_overview() çıktısı
+    var st2fa = null;           // { mode:'enable'|'disable'|'verify', challenge }
+    var stMail = null;          // { challenge }
+
+    function stToken() { return secGet('peu_token') || ''; }
+
+    function stRpc(name, body) {
+      return feFetch(SB_URL + '/rest/v1/rpc/' + name, {
+        method: 'POST',
+        headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + stToken(), 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {})
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (!r.ok) {
+            var msg = d.message || d.msg || d.hint || 'istek başarısız';
+            if (/twofa_required/i.test(msg)) msg = 'twofa_required';
+            var err = new Error(msg); err.data = d ? '' : d; throw err;
+          }
+          return d;
+        });
+      });
+    }
+
+    function stMsg(id, text, ok) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text || '';
+      el.className = 'st-msg' + (text ? (ok ? ' ok' : ' err') : '');
+    }
+
+    var ST_ERR = {
+      no_auth: 'Oturum bulunamadı, tekrar giriş yap.',
+      cok_hizli: 'Çok sık denedin, biraz bekle.',
+      cok_fazla: 'Saatlik kod sınırı doldu, daha sonra tekrar dene.',
+      yanlis: 'Kod yanlış.',
+      kullanilmis: 'Bu kod zaten kullanıldı, yeni kod iste.',
+      suresi_doldu: 'Kodun süresi doldu, yeni kod iste.',
+      cok_fazla_deneme: 'Çok fazla yanlış deneme. Yeni kod iste.',
+      gecersiz: 'Kod geçersiz, yeni kod iste.',
+      gecersiz_eposta: 'Geçerli bir e-posta yaz.',
+      ayni_eposta: 'Bu zaten mevcut adresin.',
+      eposta_kullanimda: 'Bu adres başka bir hesapta kullanılıyor.',
+      eposta_yok: 'Hesabında kayıtlı e-posta yok.',
+      eski_sifre_yanlis: 'Mevcut şifre yanlış.',
+      kisa: 'Yeni şifre en az 10 karakter olmalı.',
+      karisik_degil: 'Şifre hem harf hem rakam içermeli.',
+      ayni: 'Yeni şifre eskisiyle aynı olamaz.',
+      mail_kuyruk_hatasi: 'E-posta kuyruğa alınamadı, tekrar dene.',
+      twofa_required: 'Bu işlem için oturumu doğrulaman gerekiyor.',
+      eksik: 'Kod alanı boş.'
+    };
+    function stErr(r) {
+      if (!r) return 'Bilinmeyen hata.';
+      var k = r.reason || '';
+      var base = ST_ERR[k] || ('Hata: ' + (k || 'bilinmiyor'));
+      if (k === 'cok_hizli' && r.bekle) base = 'Çok sık denedin — ' + r.bekle + ' saniye bekle.';
+      if (k === 'yanlis' && r.kalan != null) base = 'Kod yanlış. Kalan deneme: ' + r.kalan;
+      return base;
+    }
+
+    // ---- ayarlar sayfası ----
+    function settingsTab(name) {
+      ['account', 'security', 'appearance', 'notify', 'privacy'].forEach(function (t) {
+        var pnl = document.getElementById('st-panel-' + t);
+        var tab = document.getElementById('st-tab-' + t);
+        var on = (t === name);
+        if (pnl) pnl.style.display = on ? '' : 'none';
+        if (tab) { tab.classList.toggle('active', on); tab.setAttribute('aria-selected', on ? 'true' : 'false'); }
+      });
+      if (name === 'appearance') stMarkTheme();
+    }
+
+    function stMarkTheme() {
+      var cur = (window.FE_THEME && window.FE_THEME.get) ? window.FE_THEME.get() : 'dark';
+      var d = document.getElementById('st-theme-dark'), l = document.getElementById('st-theme-light');
+      if (d) d.classList.toggle('active', cur === 'dark');
+      if (l) l.classList.toggle('active', cur === 'light');
+    }
+
+    function stSetTheme(t) {
+      if (window.FE_THEME && window.FE_THEME.set) window.FE_THEME.set(t === 'light' ? 'light' : 'dark');
+      stMarkTheme();
+    }
+
+    function settingsLoad(force) {
+      var need = document.getElementById('st-need-login');
+      var body = document.getElementById('st-body');
+      if (!stToken()) {
+        if (need) need.style.display = '';
+        if (body) body.style.display = 'none';
+        return;
+      }
+      if (need) need.style.display = 'none';
+      if (body) body.style.display = '';
+      stFillAccount();
+      if (stData && !force) { stRender(); return; }
+      stRpc('fe_security_overview').then(function (d) {
+        stData = d || {};
+        stRender();
+      }).catch(function (e) {
+        stMsg('st-2fa-msg', 'Ayarlar yüklenemedi: ' + e.message, false);
+      });
+    }
+
+    function stFillAccount() {
+      var u = safeGet('peu_user') || '—';
+      var set = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
+      set('st-username', u);
+      set('st-email', safeGet('peu_email') || '—');
+      set('st-country', safeGet('peu_country') || '—');
+      if (stData) {
+        set('st-email', stData.email || safeGet('peu_email') || '—');
+        set('st-session-count', String(stData.oturum_sayisi != null ? stData.oturum_sayisi : '—'));
+      }
+    }
+
+    function stRender() {
+      if (!stData) return;
+      var twofa = !!stData.twofa;
+      var pill = document.getElementById('st-2fa-pill');
+      if (pill) {
+        pill.textContent = twofa ? 'AÇIK' : 'KAPALI';
+        pill.className = 'st-pill' + (twofa ? ' on' : '');
+      }
+      var btn = document.getElementById('st-2fa-btn');
+      if (btn) btn.textContent = twofa ? 'KAPAT' : 'AÇ';
+      var showVerify = twofa && stData.oturum_dogrulandi === false;
+      var vs = document.getElementById('st-verify-session');
+      if (vs) vs.style.display = showVerify ? '' : 'none';
+      var sc = document.getElementById('st-session-count');
+      if (sc) sc.textContent = String(stData.oturum_sayisi != null ? stData.oturum_sayisi : '—');
+
+      var prefs = stData.bildirimler || {};
+      ['duyuru', 'ozet', 'odul'].forEach(function (k) {
+        var el = document.getElementById('st-nf-' + k);
+        if (el) el.setAttribute('aria-pressed', prefs[k] === false ? 'false' : 'true');
+      });
+      var pv = document.getElementById('st-pv-toggle');
+      if (pv) pv.setAttribute('aria-pressed', stData.gizli ? 'true' : 'false');
+
+      // son olaylar
+      var box = document.getElementById('st-events');
+      if (box) {
+        var names = {
+          '2fa_kod_gonderildi': 'Doğrulama kodu gönderildi',
+          '2fa_yanlis_kod': 'Yanlış kod denemesi',
+          '2fa_acildi': 'İki adımlı doğrulama açıldı',
+          '2fa_kapatildi': 'İki adımlı doğrulama kapatıldı',
+          '2fa_giris_dogrulandi': 'Giriş doğrulandı',
+          'sifre_degisti': 'Şifre değiştirildi',
+          'sifre_degistirme_hatali': 'Hatalı şifre denemesi',
+          'eposta_degisti': 'E-posta değiştirildi',
+          'diger_oturumlar_kapatildi': 'Diğer oturumlar kapatıldı'
+        };
+        var list = stData.olaylar || [];
+        if (!list.length) { box.innerHTML = '<div class="st-desc">Kayıt yok.</div>'; }
+        else {
+          box.innerHTML = list.map(function (e) {
+            var t = e.tarih ? new Date(e.tarih) : null;
+            var ts = t ? (t.toLocaleDateString('tr-TR') + ' ' + t.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })) : '';
+            return '<div class="st-ev"><b>' + (names[e.olay] || e.olay) + '</b><span>' + ts + '</span></div>';
+          }).join('');
+        }
+      }
+      stMarkTheme();
+    }
+
+    // ---- 2FA aç/kapat ----
+    function twofaToggle() {
+      if (!stToken()) { showToast('Önce giriş yap.', 'err'); return; }
+      var mode = (stData && stData.twofa) ? 'disable' : 'enable';
+      // oturum doğrulanmamışsa önce onu doğrula
+      if (stData && stData.twofa && stData.oturum_dogrulandi === false) mode = 'verify';
+
+      var call = mode === 'disable' ? 'fe_2fa_disable_start' : 'fe_2fa_login_start';
+      stMsg('st-2fa-msg', 'Kod gönderiliyor…', true);
+      stRpc(call).then(function (r) {
+        if (r && r.gerekmiyor) { stMsg('st-2fa-msg', 'Bu hesap için doğrulama gerekmiyor.', false); return; }
+        if (!r || !r.ok) { stMsg('st-2fa-msg', stErr(r), false); return; }
+        st2fa = { mode: mode, challenge: r.challenge };
+        var box = document.getElementById('st-2fa-box');
+        if (box) box.style.display = '';
+        var sub = document.getElementById('st-2fa-sub');
+        if (sub) sub.textContent = (r.hedef || 'e-posta adresine') + ' adresine 6 haneli kod gönderdik (10 dakika geçerli).';
+        stMsg('st-2fa-msg', '', true);
+        var inp = document.getElementById('st-2fa-code');
+        if (inp) { inp.value = ''; inp.focus(); }
+      }).catch(function (e) { stMsg('st-2fa-msg', e.message === 'twofa_required' ? ST_ERR.twofa_required : ('Kod gönderilemedi: ' + e.message), false); });
+    }
+
+    function twofaConfirm() {
+      if (!st2fa) { stMsg('st-2fa-msg', 'Önce kod iste.', false); return; }
+      var inp = document.getElementById('st-2fa-code');
+      var code = (inp && inp.value || '').replace(/\D/g, '').slice(0, 6);
+      if (code.length !== 6) { stMsg('st-2fa-msg', '6 haneli kodu gir.', false); return; }
+      var map = { enable: 'fe_2fa_enable_confirm', disable: 'fe_2fa_disable_confirm', verify: 'fe_2fa_login_verify' };
+      var rpc = map[st2fa.mode] || 'fe_2fa_login_verify';
+      var btn = document.getElementById('st-2fa-ok');
+      if (btn) btn.disabled = true;
+      stRpc(rpc, { p_challenge: st2fa.challenge, p_code: code }).then(function (r) {
+        if (!r || !r.ok) { stMsg('st-2fa-msg', stErr(r), false); return; }
+        var box = document.getElementById('st-2fa-box');
+        if (box) box.style.display = 'none';
+        st2fa = null;
+        var txt = rpc === 'fe_2fa_enable_confirm' ? 'İki adımlı doğrulama açıldı.'
+                : rpc === 'fe_2fa_disable_confirm' ? 'İki adımlı doğrulama kapatıldı.'
+                : 'Bu oturum doğrulandı.';
+        showToast(txt, 'ok');
+        stMsg('st-2fa-msg', txt, true);
+        settingsLoad(true);
+      }).catch(function (e) {
+        stMsg('st-2fa-msg', e.message === 'twofa_required' ? ST_ERR.twofa_required : ('Doğrulanamadı: ' + e.message), false);
+      }).then(function () { if (btn) btn.disabled = false; });
+    }
+
+    function twofaCancel() {
+      st2fa = null;
+      var box = document.getElementById('st-2fa-box');
+      if (box) box.style.display = 'none';
+      stMsg('st-2fa-msg', '', true);
+    }
+
+    // ---- şifre değiştir ----
+    function changePassword() {
+      var oldP = (document.getElementById('st-pass-old') || {}).value || '';
+      var newP = (document.getElementById('st-pass-new') || {}).value || '';
+      var new2 = (document.getElementById('st-pass-new2') || {}).value || '';
+      if (!oldP || !newP) { stMsg('st-pass-msg', 'Tüm alanları doldur.', false); return; }
+      if (newP !== new2) { stMsg('st-pass-msg', 'Yeni şifreler aynı değil.', false); return; }
+      if (newP.length < 10) { stMsg('st-pass-msg', ST_ERR.kisa, false); return; }
+      if (!/[A-Za-z]/.test(newP) || !/[0-9]/.test(newP)) { stMsg('st-pass-msg', ST_ERR.karisik_degil, false); return; }
+      var btn = document.getElementById('st-pass-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'GÜNCELLENİYOR…'; }
+      stMsg('st-pass-msg', '', true);
+      stRpc('fe_change_password', { p_old: oldP, p_new: newP }).then(function (r) {
+        if (!r || !r.ok) { stMsg('st-pass-msg', stErr(r), false); return; }
+        ['st-pass-old', 'st-pass-new', 'st-pass-new2'].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ''; });
+        stMsg('st-pass-msg', 'Şifre güncellendi. Diğer cihazlardaki oturumlar kapatıldı.', true);
+        showToast('Şifre güncellendi.', 'ok');
+      }).catch(function (e) {
+        stMsg('st-pass-msg', e.message === 'twofa_required' ? ST_ERR.twofa_required : ('Değiştirilemedi: ' + e.message), false);
+      }).then(function () { if (btn) { btn.disabled = false; btn.textContent = 'ŞİFREYİ GÜNCELLE'; } });
+    }
+
+    // ---- e-posta değiştir ----
+    function emailChangeStart() {
+      var el = document.getElementById('st-mail-new');
+      var yeni = (el && el.value || '').trim();
+      if (!yeni) { stMsg('st-mail-msg', 'Yeni adresi yaz.', false); return; }
+      var btn = document.getElementById('st-mail-btn');
+      if (btn) btn.disabled = true;
+      stMsg('st-mail-msg', 'Kod gönderiliyor…', true);
+      stRpc('fe_change_email_start', { p_new_email: yeni }).then(function (r) {
+        if (!r || !r.ok) { stMsg('st-mail-msg', stErr(r), false); return; }
+        stMail = { challenge: r.challenge };
+        var box = document.getElementById('st-mail-box');
+        if (box) box.style.display = '';
+        stMsg('st-mail-msg', (r.hedef || yeni) + ' adresine kod gönderdik.', true);
+        var c = document.getElementById('st-mail-code');
+        if (c) { c.value = ''; c.focus(); }
+      }).catch(function (e) {
+        stMsg('st-mail-msg', e.message === 'twofa_required' ? ST_ERR.twofa_required : ('Gönderilemedi: ' + e.message), false);
+      }).then(function () { if (btn) btn.disabled = false; });
+    }
+
+    function emailChangeConfirm() {
+      if (!stMail) { stMsg('st-mail-msg', 'Önce kod iste.', false); return; }
+      var inp = document.getElementById('st-mail-code');
+      var code = (inp && inp.value || '').replace(/\D/g, '').slice(0, 6);
+      if (code.length !== 6) { stMsg('st-mail-msg', '6 haneli kodu gir.', false); return; }
+      var btn = document.getElementById('st-mail-ok');
+      if (btn) btn.disabled = true;
+      stRpc('fe_change_email_confirm', { p_challenge: stMail.challenge, p_code: code }).then(function (r) {
+        if (!r || !r.ok) { stMsg('st-mail-msg', stErr(r), false); return; }
+        stMail = null;
+        var box = document.getElementById('st-mail-box');
+        if (box) box.style.display = 'none';
+        var el = document.getElementById('st-mail-new'); if (el) el.value = '';
+        stMsg('st-mail-msg', 'E-posta değişti: ' + (r.email || ''), true);
+        showToast('E-posta güncellendi.', 'ok');
+        settingsLoad(true);
+      }).catch(function (e) {
+        stMsg('st-mail-msg', e.message === 'twofa_required' ? ST_ERR.twofa_required : ('Onaylanamadı: ' + e.message), false);
+      }).then(function () { if (btn) btn.disabled = false; });
+    }
+
+    function emailChangeCancel() {
+      stMail = null;
+      var box = document.getElementById('st-mail-box');
+      if (box) box.style.display = 'none';
+      stMsg('st-mail-msg', '', true);
+    }
+
+    // ---- oturumlar / tercihler ----
+    function signoutOthers() {
+      var btn = document.getElementById('st-signout-btn');
+      if (btn) btn.disabled = true;
+      stRpc('fe_signout_others').then(function (r) {
+        if (!r || !r.ok) { stMsg('st-session-msg', stErr(r), false); return; }
+        stMsg('st-session-msg', 'Diğer oturumlar kapatıldı (' + (r.kapatilan || 0) + ').', true);
+        settingsLoad(true);
+      }).catch(function (e) {
+        stMsg('st-session-msg', e.message === 'twofa_required' ? ST_ERR.twofa_required : ('Kapatılamadı: ' + e.message), false);
+      }).then(function () { if (btn) btn.disabled = false; });
+    }
+
+    function notifyToggle(key) {
+      var el = document.getElementById('st-nf-' + key);
+      if (!el) return;
+      var next = el.getAttribute('aria-pressed') !== 'true';
+      el.setAttribute('aria-pressed', next ? 'true' : 'false');
+      var prefs = Object.assign({}, (stData && stData.bildirimler) || {});
+      prefs[key] = next;
+      stRpc('fe_notify_prefs_set', { p: prefs }).then(function (r) {
+        if (!r || !r.ok) { stMsg('st-nf-msg', stErr(r), false); return; }
+        stMsg('st-nf-msg', 'Kaydedildi.', true);
+        if (stData) stData.bildirimler = prefs;
+      }).catch(function (e) { stMsg('st-nf-msg', 'Kaydedilemedi: ' + e.message, false); });
+    }
+
+    function privacyToggle() {
+      var el = document.getElementById('st-pv-toggle');
+      if (!el) return;
+      var next = el.getAttribute('aria-pressed') !== 'true';
+      el.setAttribute('aria-pressed', next ? 'true' : 'false');
+      stRpc('fe_privacy_set', { p_gizli: next }).then(function (r) {
+        if (!r || !r.ok) { stMsg('st-pv-msg', stErr(r), false); return; }
+        stMsg('st-pv-msg', next ? 'Profilin liderlik tablosunda gizlendi.' : 'Profilin liderlik tablosunda görünüyor.', true);
+        if (stData) stData.gizli = next;
+      }).catch(function (e) { stMsg('st-pv-msg', 'Kaydedilemedi: ' + e.message, false); });
+    }
+
+    function settingsSendReset() {
+      var btn = document.getElementById('st-reset-btn');
+      if (btn) btn.disabled = true;
+      stMsg('st-reset-msg', 'Gönderiliyor…', true);
+      stRpc('password_reset_request', { p_email: safeGet('peu_email') || '' }).then(function () {
+        stMsg('st-reset-msg', 'Sıfırlama bağlantısı e-postana gönderildi.', true);
+      }).catch(function (e) {
+        stMsg('st-reset-msg', 'Gönderilemedi: ' + e.message, false);
+      }).then(function () { if (btn) btn.disabled = false; });
+    }
+
+    // ---- giriş sırasında 2FA ----
+    function twofaLoginShow(mail) {
+      var el = document.getElementById('t2-mail');
+      if (el) el.textContent = mail || 'e-posta adresin';
+      var err = document.getElementById('t2-err');
+      if (err) err.textContent = '';
+      var inp = document.getElementById('t2-code');
+      if (inp) inp.value = '';
+      var ov = document.getElementById('twofa-overlay');
+      if (ov) { ov.classList.remove('hidden'); ov.classList.add('flex'); }
+      setTimeout(function () { var i = document.getElementById('t2-code'); if (i) i.focus(); }, 120);
+    }
+
+    function twofaLoginHide() {
+      var ov = document.getElementById('twofa-overlay');
+      if (ov) { ov.classList.add('hidden'); ov.classList.remove('flex'); }
+    }
+
+    function twofaLoginCancel() {
+      pending2fa = null;
+      twofaLoginHide();
+      openModal('login');
+    }
+
+    function twofaLoginVerify() {
+      if (!pending2fa) { twofaLoginHide(); openModal('login'); return; }
+      var inp = document.getElementById('t2-code');
+      var errEl = document.getElementById('t2-err');
+      var code = (inp && inp.value || '').replace(/\D/g, '').slice(0, 6);
+      if (code.length !== 6) { if (errEl) errEl.textContent = '6 haneli kodu gir.'; return; }
+      var btn = document.getElementById('t2-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'DOĞRULANIYOR…'; }
+      if (errEl) errEl.textContent = '';
+
+      // Kod doğrulanırken mevcut (bellekteki) token kullanılır.
+      feFetch(SB_URL + '/rest/v1/rpc/fe_2fa_login_verify', {
+        method: 'POST',
+        headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + pending2fa.access, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_challenge: pending2fa.challenge, p_code: code })
+      }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (r) {
+        if (!r || !r.ok) { if (errEl) errEl.textContent = stErr(r); return; }
+        var p = pending2fa; pending2fa = null;
+        twofaLoginHide();
+        return establishSession(p.access, p.refresh, p.user).then(function () {
+          closeModal();
+          showToast('Doğrulandı — hoş geldin, ' + String(safeGet('peu_user') || 'player').slice(0, 32) + '!', 'ok');
+        });
+      }).catch(function (e) {
+        if (errEl) errEl.textContent = 'Bağlantı hatası: ' + e.message;
+      }).then(function () {
+        if (btn) { btn.disabled = false; btn.textContent = 'DOĞRULA'; }
+      });
+    }
+
+    function twofaLoginResend() {
+      if (!pending2fa) return;
+      feFetch(SB_URL + '/rest/v1/rpc/fe_2fa_login_start', {
+        method: 'POST',
+        headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + pending2fa.access, 'Content-Type': 'application/json' },
+        body: '{}'
+      }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (r) {
+        var errEl = document.getElementById('t2-err');
+        if (!r || !r.ok) { if (errEl) errEl.textContent = stErr(r); return; }
+        pending2fa.challenge = r.challenge;
+        if (errEl) errEl.textContent = '';
+        showToast('Yeni kod gönderildi.', 'ok');
+      });
+    }
+
     // ===================== LOGIN (email + password, no username enumeration) =====================
     async function doLogin() {
       const email = document.getElementById('l-user').value.trim();
@@ -1044,6 +1476,36 @@
           return;
         }
         
+        // ---- iki adımlı doğrulama kapısı ----
+        // Hesapta 2FA açıksa kod doğrulanmadan token'lar diske YAZILMAZ.
+        var gate = null, gateFailed = false;
+        try {
+          const gr = await feFetch(`${SB_URL}/rest/v1/rpc/fe_2fa_login_start`, {
+            method: 'POST',
+            headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + ld.access_token, 'Content-Type': 'application/json' },
+            body: '{}'
+          });
+          gate = await gr.json().catch(function () { return null; });
+        } catch (e) { gate = null; }
+
+        if (gate && gate.ok === false) {
+          // Kod üretilemedi (hız sınırı vb.) — girişi tamamlama.
+          gateFailed = true;
+          errEl.textContent = stErr(gate);
+        }
+        if (gate && gate.ok === true && !gate.gerekmiyor && gate.challenge) {
+          pending2fa = {
+            access: ld.access_token,
+            refresh: ld.refresh_token || '',
+            user: ld.user || { email: email },
+            challenge: gate.challenge
+          };
+          closeModal();
+          twofaLoginShow(gate.hedef || '');
+          return;
+        }
+        if (gateFailed) return;
+
         // Session storage + public-profile mirror live in establishSession().
         await establishSession(ld.access_token, ld.refresh_token || '', ld.user || { email: email });
         closeModal();
@@ -3764,6 +4226,24 @@
       deleteMyAccount: deleteMyAccount,
       openVerifyStep: openVerifyStep,
       signOut: signOut,
+      // settings / security
+      settingsLoad: settingsLoad,
+      settingsTab: settingsTab,
+      stSetTheme: stSetTheme,
+      twofaToggle: twofaToggle,
+      twofaConfirm: twofaConfirm,
+      twofaCancel: twofaCancel,
+      twofaLoginVerify: twofaLoginVerify,
+      twofaLoginResend: twofaLoginResend,
+      twofaLoginCancel: twofaLoginCancel,
+      changePassword: changePassword,
+      emailChangeStart: emailChangeStart,
+      emailChangeConfirm: emailChangeConfirm,
+      emailChangeCancel: emailChangeCancel,
+      signoutOthers: signoutOthers,
+      notifyToggle: notifyToggle,
+      privacyToggle: privacyToggle,
+      settingsSendReset: settingsSendReset,
       // profile editing
       openProfileSettings: openProfileSettings,
       closeProfileSettings: closeProfileSettings,

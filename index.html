@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="assets/css/app.css?v=20261129a">
 <link rel="stylesheet" href="assets/css/icons.css?v=20261129a">
 <link rel="stylesheet" href="assets/css/sniro.css?v=20261130c">
-<link rel="stylesheet" href="assets/css/fe26.css?v=20261202a">
+<link rel="stylesheet" href="assets/css/fe26.css?v=20261203a">
 <script src="assets/js/theme.js?v=20261130a"></script>
 <style>
   /* hide mobile toggle on desktop, show on narrow */
@@ -70,6 +70,7 @@
       <a href="#/leaderboard" data-nav="online">Leaderboard</a>
       <a href="#/faq" data-nav="faq">FAQ</a>
       <a href="#/credits" data-nav="credits">Credits</a>
+      <a href="#/settings" id="nav-settings" class="hidden" data-nav="settings">Settings</a>
       <a href="#/admin" id="nav-admin" class="hidden" data-nav="admin">Admin</a>
     </nav>
 
@@ -95,6 +96,7 @@
     <a href="#/leaderboard" data-nav="online" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-trophy w-5 text-violet-300"></i> LEADERBOARD</a>
     <a href="#/faq" data-nav="faq" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-circle-question w-5 text-violet-300"></i> FAQ</a>
     <a href="#/credits" data-nav="credits" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-users w-5 text-violet-300"></i> CREDITS</a>
+    <a href="#/settings" id="nav-settings-mobile" data-nav="settings" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] hidden items-center gap-3" style="font-family:'VCR OSD Mono', monospace; color:#c4b5fd; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-shield-halved w-5"></i> ADMIN</a>
     <a href="#/admin" id="nav-admin-mobile" data-nav="admin" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] hidden items-center gap-3" style="font-family:'VCR OSD Mono', monospace; color:#c4b5fd; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-shield-halved w-5"></i> ADMIN</a>
     <a href="#" data-act="toggle-theme" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i> Theme (Dark / Light)</a>
     <div class="my-2 border-t border-white/10"></div>
@@ -242,6 +244,36 @@
             <button data-act="auth-tab" data-arg="login" class="text-xs text-slate-400 hover:text-violet-300" style="font-family:Inter,sans-serif">Back to sign in</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== 2FA GİRİŞ DOĞRULAMA ===== -->
+<div id="twofa-overlay" class="hidden fixed inset-0 z-[90] items-center justify-center bg-black/85 backdrop-blur-sm" style="padding:16px">
+  <div class="w-full max-w-[380px] mx-4 glass border border-white/10 rounded-2xl shadow-2xl" style="padding:22px 24px 20px">
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:4px">
+      <div style="width:34px;height:34px;border-radius:10px;background:rgba(124,58,237,.15);border:1px solid rgba(124,58,237,.35);display:flex;align-items:center;justify-content:center">
+        <i class="fa-solid fa-shield-halved" style="color:#c4b5fd; font-size:14px"></i>
+      </div>
+      <h2 class="text-xl font-semibold tracking-tight" style="font-family:'VCR OSD Mono', monospace; text-align:left; margin:0">İki adımlı doğrulama</h2>
+    </div>
+    <p class="text-sm text-slate-400 mt-1" style="font-family:Inter,sans-serif; text-align:left">
+      <span id="t2-mail" style="color:#c4b5fd; font-family:'VCR OSD Mono', monospace"></span> adresine 6 haneli kod gönderdik.
+    </p>
+    <div class="mt-5">
+      <label class="block text-xs font-semibold text-slate-400 tracking-wider mb-1.5" for="t2-code">DOĞRULAMA KODU</label>
+      <input id="t2-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"
+             class="clean-input w-full rounded-xl px-4 py-3 text-sm"
+             style="text-align:center; letter-spacing:10px; font-family:'VCR OSD Mono', monospace; font-size:18px">
+    </div>
+    <div class="mt-3">
+      <div id="t2-err" class="text-red-400 text-xs min-h-[16px] mb-1" style="font-family:Inter,sans-serif"></div>
+      <button data-act="twofa-login-verify" id="t2-btn" class="w-full bg-white text-[#000000] font-bold py-3 rounded-xl text-sm" style="font-family:'VCR OSD Mono', monospace">DOĞRULA</button>
+      <div class="flex items-center justify-between mt-3">
+        <button data-act="twofa-login-resend" id="t2-resend" class="text-xs text-slate-400 hover:text-violet-300" style="font-family:Inter,sans-serif">Kodu tekrar gönder</button>
+        <button data-act="twofa-login-cancel" class="text-xs text-slate-400 hover:text-violet-300" style="font-family:Inter,sans-serif">Vazgeç</button>
       </div>
     </div>
   </div>
@@ -864,6 +896,225 @@
   </div>
 
   <!-- ========== ADMIN ========== -->
+
+  <!-- ========== SETTINGS ========== -->
+  <div id="page-settings" class="page">
+    <div class="RoundedContents">
+      <div class="Item" style="padding:0; overflow:hidden">
+
+        <div class="fe-sec-head" style="padding:22px 22px 0 22px">
+          <span class="fe-sec-num">01</span>
+          <div>
+            <span class="fe-kicker">YOUR ACCOUNT</span>
+            <h2 class="fe-sec-title">Ayarlar</h2>
+            <p class="fe-sec-sub">Hesap, güvenlik, görünüm ve gizlilik</p>
+          </div>
+        </div>
+
+        <!-- sekmeler -->
+        <div style="padding:16px 22px 0 22px">
+          <div id="st-tabs" role="tablist" style="display:flex; flex-wrap:wrap; gap:6px; background:#0f0f0f; border:1px solid rgba(255,255,255,.08); border-radius:999px; padding:5px; width:fit-content; max-width:100%">
+            <button role="tab" data-act="settings-tab" data-arg="account" id="st-tab-account" aria-selected="true" class="TabButton active" style="border-radius:999px; padding:8px 16px; font-size:12px; font-family:'VCR OSD Mono', monospace">HESAP</button>
+            <button role="tab" data-act="settings-tab" data-arg="security" id="st-tab-security" aria-selected="false" class="TabButton" style="border-radius:999px; padding:8px 16px; font-size:12px; font-family:'VCR OSD Mono', monospace">GÜVENLİK</button>
+            <button role="tab" data-act="settings-tab" data-arg="appearance" id="st-tab-appearance" aria-selected="false" class="TabButton" style="border-radius:999px; padding:8px 16px; font-size:12px; font-family:'VCR OSD Mono', monospace">GÖRÜNÜM</button>
+            <button role="tab" data-act="settings-tab" data-arg="notify" id="st-tab-notify" aria-selected="false" class="TabButton" style="border-radius:999px; padding:8px 16px; font-size:12px; font-family:'VCR OSD Mono', monospace">BİLDİRİM</button>
+            <button role="tab" data-act="settings-tab" data-arg="privacy" id="st-tab-privacy" aria-selected="false" class="TabButton" style="border-radius:999px; padding:8px 16px; font-size:12px; font-family:'VCR OSD Mono', monospace">GİZLİLİK</button>
+          </div>
+        </div>
+
+        <!-- giriş yapılmamış -->
+        <div id="st-need-login" style="display:none; padding:38px 22px; text-align:center">
+          <i class="fa-solid fa-lock" style="font-size:26px; color:#8b93a7"></i>
+          <div style="font-family:'VCR OSD Mono', monospace; color:#fff; margin-top:8px">Sign in required</div>
+          <p style="font-size:12px; color:#9aa0b6; margin-top:6px; font-family:Inter,sans-serif">Ayarları görmek için giriş yap.</p>
+          <button data-act="open-modal" data-arg="login" class="FunkinButton white" style="margin-top:12px; padding:8px 16px; border-radius:999px; font-size:12px">Sign in</button>
+        </div>
+
+        <div id="st-body" style="display:none; padding:18px 22px 26px 22px">
+
+          <!-- ===== HESAP ===== -->
+          <div id="st-panel-account" class="st-panel">
+            <div class="st-card">
+              <div class="st-row"><span class="st-k">KULLANICI ADI</span><span class="st-v" id="st-username">—</span></div>
+              <div class="st-row"><span class="st-k">E-POSTA</span><span class="st-v" id="st-email">—</span></div>
+              <div class="st-row"><span class="st-k">ÜLKE</span><span class="st-v" id="st-country">—</span></div>
+              <div class="st-row"><span class="st-k">ULTRA PUAN</span><span class="st-v" id="st-up">—</span></div>
+              <div class="st-row st-row-last"><span class="st-k">ÜYELİK</span><span class="st-v" id="st-since">—</span></div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px">
+              <button data-act="profile-settings" class="FunkinButton white" style="padding:10px 16px; border-radius:999px; font-size:12px"><i class="fa-solid fa-pen" style="margin-right:6px"></i>Profili düzenle</button>
+              <button data-act="settings-send-reset" id="st-reset-btn" class="FunkinButton" style="padding:10px 16px; border-radius:999px; font-size:12px"><i class="fa-solid fa-key" style="margin-right:6px"></i>Şifre sıfırlama bağlantısı</button>
+            </div>
+            <div id="st-reset-msg" class="st-msg"></div>
+          </div>
+
+          <!-- ===== GÜVENLİK ===== -->
+          <div id="st-panel-security" class="st-panel" style="display:none">
+
+            <!-- 2FA -->
+            <div class="st-card" style="margin-bottom:14px">
+              <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap">
+                <div style="min-width:220px">
+                  <div style="display:flex; align-items:center; gap:8px">
+                    <i class="fa-solid fa-shield-halved" style="color:#c4b5fd"></i>
+                    <span style="font-family:'VCR OSD Mono', monospace; font-size:14px; color:#fff">İKİ ADIMLI DOĞRULAMA</span>
+                    <span id="st-2fa-pill" class="st-pill">KAPALI</span>
+                  </div>
+                  <p class="st-desc" style="margin-top:6px">Açıkken her girişte e-posta adresine 6 haneli kod gönderilir. Şifreni bilen biri tek başına giremez.</p>
+                </div>
+                <button data-act="twofa-toggle" id="st-2fa-btn" class="FunkinButton white" style="padding:9px 16px; border-radius:999px; font-size:12px; white-space:nowrap">AÇ</button>
+              </div>
+
+              <div id="st-2fa-box" style="display:none; margin-top:14px; border-top:1px solid rgba(255,255,255,.07); padding-top:14px">
+                <p class="st-desc" id="st-2fa-sub" style="margin-bottom:8px">Kod e-postana gönderildi.</p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center">
+                  <input id="st-2fa-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" class="clean-input" style="width:150px; padding:11px 14px; border-radius:12px; text-align:center; letter-spacing:7px; font-family:'VCR OSD Mono', monospace; font-size:15px">
+                  <button data-act="twofa-confirm" id="st-2fa-ok" class="FunkinButton white" style="padding:10px 16px; border-radius:999px; font-size:12px">DOĞRULA</button>
+                  <button data-act="twofa-resend" class="FunkinButton" style="padding:10px 14px; border-radius:999px; font-size:12px">Tekrar gönder</button>
+                  <button data-act="twofa-cancel" class="FunkinButton" style="padding:10px 14px; border-radius:999px; font-size:12px">Vazgeç</button>
+                </div>
+                <div id="st-2fa-msg" class="st-msg"></div>
+              </div>
+            </div>
+
+            <!-- oturum doğrulama uyarısı -->
+            <div id="st-verify-session" style="display:none; margin-bottom:14px; border:1px solid rgba(251,146,60,.3); background:rgba(251,146,60,.07); border-radius:14px; padding:14px">
+              <div style="display:flex; gap:10px; align-items:flex-start">
+                <i class="fa-solid fa-triangle-exclamation" style="color:#fb923c; margin-top:2px"></i>
+                <div style="flex:1">
+                  <div style="font-family:'VCR OSD Mono', monospace; font-size:12px; color:#fdba74">BU OTURUM DOĞRULANMADI</div>
+                  <p class="st-desc" style="margin-top:4px">Hassas işlemler (şifre/e-posta değiştirme) için oturumu doğrula.</p>
+                </div>
+                <button data-act="twofa-toggle" id="st-verify-btn" class="FunkinButton white" style="padding:8px 14px; border-radius:999px; font-size:12px; white-space:nowrap">DOĞRULA</button>
+              </div>
+            </div>
+
+            <!-- şifre değiştir -->
+            <div class="st-card" style="margin-bottom:14px">
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px">
+                <i class="fa-solid fa-lock" style="color:#c4b5fd"></i>
+                <span style="font-family:'VCR OSD Mono', monospace; font-size:14px; color:#fff">ŞİFRE DEĞİŞTİR</span>
+              </div>
+              <div class="st-grid">
+                <input id="st-pass-old" type="password" autocomplete="current-password" placeholder="mevcut şifre" class="clean-input st-input">
+                <input id="st-pass-new" type="password" autocomplete="new-password" placeholder="yeni şifre (en az 10 karakter)" class="clean-input st-input">
+                <input id="st-pass-new2" type="password" autocomplete="new-password" placeholder="yeni şifre (tekrar)" class="clean-input st-input">
+              </div>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px">
+                <button data-act="change-pass" id="st-pass-btn" class="FunkinButton white" style="padding:10px 16px; border-radius:999px; font-size:12px">ŞİFREYİ GÜNCELLE</button>
+                <span class="st-hint">Harf + rakam zorunlu. Diğer cihazlardaki oturumlar kapanır.</span>
+              </div>
+              <div id="st-pass-msg" class="st-msg"></div>
+            </div>
+
+            <!-- e-posta değiştir -->
+            <div class="st-card" style="margin-bottom:14px">
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px">
+                <i class="fa-solid fa-envelope" style="color:#c4b5fd"></i>
+                <span style="font-family:'VCR OSD Mono', monospace; font-size:14px; color:#fff">E-POSTA DEĞİŞTİR</span>
+              </div>
+              <p class="st-desc" style="margin-bottom:10px">Yeni adrese 6 haneli kod gönderilir. Kodu girmeden adres değişmez.</p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap">
+                <input id="st-mail-new" type="email" autocomplete="email" placeholder="yeni@eposta.com" class="clean-input st-input" style="max-width:320px">
+                <button data-act="email-change-start" id="st-mail-btn" class="FunkinButton white" style="padding:10px 16px; border-radius:999px; font-size:12px">KOD GÖNDER</button>
+              </div>
+              <div id="st-mail-box" style="display:none; margin-top:12px">
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center">
+                  <input id="st-mail-code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" class="clean-input" style="width:150px; padding:11px 14px; border-radius:12px; text-align:center; letter-spacing:7px; font-family:'VCR OSD Mono', monospace; font-size:15px">
+                  <button data-act="email-change-confirm" id="st-mail-ok" class="FunkinButton white" style="padding:10px 16px; border-radius:999px; font-size:12px">ONAYLA</button>
+                  <button data-act="email-change-cancel" class="FunkinButton" style="padding:10px 14px; border-radius:999px; font-size:12px">Vazgeç</button>
+                </div>
+              </div>
+              <div id="st-mail-msg" class="st-msg"></div>
+            </div>
+
+            <!-- oturumlar -->
+            <div class="st-card" style="margin-bottom:14px">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap">
+                <div>
+                  <div style="display:flex; align-items:center; gap:8px">
+                    <i class="fa-solid fa-desktop" style="color:#c4b5fd"></i>
+                    <span style="font-family:'VCR OSD Mono', monospace; font-size:14px; color:#fff">OTURUMLAR</span>
+                  </div>
+                  <p class="st-desc" style="margin-top:6px">Açık oturum sayısı: <span id="st-session-count" style="color:#fff">—</span></p>
+                </div>
+                <button data-act="signout-others" id="st-signout-btn" class="FunkinButton" style="padding:9px 16px; border-radius:999px; font-size:12px; white-space:nowrap">DİĞERLERİNİ KAPAT</button>
+              </div>
+              <div id="st-session-msg" class="st-msg"></div>
+            </div>
+
+            <!-- son olaylar -->
+            <div class="st-card">
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px">
+                <i class="fa-solid fa-clock-rotate-left" style="color:#c4b5fd"></i>
+                <span style="font-family:'VCR OSD Mono', monospace; font-size:14px; color:#fff">SON GÜVENLİK HAREKETLERİ</span>
+              </div>
+              <div id="st-events" class="st-events"><div class="st-desc">Kayıt yok.</div></div>
+            </div>
+          </div>
+
+          <!-- ===== GÖRÜNÜM ===== -->
+          <div id="st-panel-appearance" class="st-panel" style="display:none">
+            <div class="st-card">
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px">
+                <i class="fa-solid fa-palette" style="color:#c4b5fd"></i>
+                <span style="font-family:'VCR OSD Mono', monospace; font-size:14px; color:#fff">TEMA</span>
+              </div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap">
+                <button data-act="set-theme" data-arg="dark" id="st-theme-dark" class="st-theme">
+                  <span class="st-swatch" style="background:#0a0a0f; border-color:#2a2140"></span>
+                  <span>Koyu</span>
+                </button>
+                <button data-act="set-theme" data-arg="light" id="st-theme-light" class="st-theme">
+                  <span class="st-swatch" style="background:#f6f5fb; border-color:#d8d4e6"></span>
+                  <span>Açık</span>
+                </button>
+              </div>
+              <p class="st-hint" style="margin-top:12px">Tercih bu tarayıcıda saklanır (<code>localStorage['fe_theme']</code>). Koyu varsayılandır.</p>
+            </div>
+          </div>
+
+          <!-- ===== BİLDİRİM ===== -->
+          <div id="st-panel-notify" class="st-panel" style="display:none">
+            <div class="st-card">
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px">
+                <i class="fa-solid fa-bell" style="color:#c4b5fd"></i>
+                <span style="font-family:'VCR OSD Mono', monospace; font-size:14px; color:#fff">E-POSTA BİLDİRİMLERİ</span>
+              </div>
+              <button data-act="notify-toggle" data-arg="duyuru" id="st-nf-duyuru" class="st-switch"><span class="st-switch-label">Yeni sürüm / duyurular</span><span class="st-knob"></span></button>
+              <button data-act="notify-toggle" data-arg="ozet" id="st-nf-ozet" class="st-switch"><span class="st-switch-label">Haftalık özet</span><span class="st-knob"></span></button>
+              <button data-act="notify-toggle" data-arg="odul" id="st-nf-odul" class="st-switch"><span class="st-switch-label">Ödül / UP bildirimleri</span><span class="st-knob"></span></button>
+              <p class="st-hint" style="margin-top:10px">Güvenlik e-postaları (giriş kodu, şifre sıfırlama) bu ayarlardan bağımsız olarak her zaman gönderilir.</p>
+              <div id="st-nf-msg" class="st-msg"></div>
+            </div>
+          </div>
+
+          <!-- ===== GİZLİLİK ===== -->
+          <div id="st-panel-privacy" class="st-panel" style="display:none">
+            <div class="st-card" style="margin-bottom:14px">
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px">
+                <i class="fa-solid fa-eye-slash" style="color:#c4b5fd"></i>
+                <span style="font-family:'VCR OSD Mono', monospace; font-size:14px; color:#fff">LİDERLİK TABLOSU</span>
+              </div>
+              <button data-act="privacy-toggle" id="st-pv-toggle" class="st-switch"><span class="st-switch-label">Profilimi liderlik tablosunda gizle</span><span class="st-knob"></span></button>
+              <p class="st-hint" style="margin-top:10px">Gizliyken skorların tabloda görünmez; profil sayfan açık kalır.</p>
+              <div id="st-pv-msg" class="st-msg"></div>
+            </div>
+            <div class="st-card" style="border-color:rgba(239,68,68,.25)">
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px">
+                <i class="fa-solid fa-triangle-exclamation" style="color:#f87171"></i>
+                <span style="font-family:'VCR OSD Mono', monospace; font-size:14px; color:#fca5a5">HESABI SİL</span>
+              </div>
+              <p class="st-desc" style="margin-bottom:10px">Profil, skorlar, başarımlar ve yüklü görseller kalıcı olarak silinir. Geri alınamaz.</p>
+              <button data-act="delete-account" class="FunkinButton" style="padding:9px 16px; border-radius:999px; font-size:12px; border-color:rgba(239,68,68,.35); color:#fca5a5">HESABIMI SİL</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="page-admin" class="page">
     <div class="RoundedContents">
       <div class="Item" style="">
@@ -948,13 +1199,13 @@
 
 <script src="assets/js/releases.js?v=20261129a" defer></script>
 <script src="assets/js/fe-config.js?v=20261202a"></script>
-<script src="assets/js/app.js?v=20261202d" defer></script>
+<script src="assets/js/app.js?v=20261203a" defer></script>
 <script src="assets/js/modpacks.js?v=20261129a" defer></script>
 <script src="assets/js/admin.js?v=20261130b" defer></script>
 <script src="assets/js/profile.js?v=20261129a" defer></script>
-<script src="assets/js/router.js?v=20261129a" defer></script>
+<script src="assets/js/router.js?v=20261203a" defer></script>
 <script src="assets/js/motion.js?v=20261129a" defer></script>
 <script src="assets/js/ux.js?v=20261129a" defer></script>
-<script src="assets/js/actions.js?v=20261202c" defer></script>
+<script src="assets/js/actions.js?v=20261203a" defer></script>
 </body>
 </html>
