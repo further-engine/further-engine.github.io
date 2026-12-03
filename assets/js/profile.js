@@ -27,9 +27,9 @@
   // column, it is NOT published until someone adds it here on purpose.
   const COLUMNS = {
     public_profiles:
-      'id,username,country,avatar_url,banner_url,bio,role,badge,level,total_score,ultra_points,songs_played,best_accuracy,created_at',
+      'id,username,country,avatar_url,banner_url,bio,role,badge,level,total_score,ultra_points,songs_played,best_accuracy,created_at,equipped_frame,equipped_banner,equipped_title,name_color',
     global_leaderboard:
-      'id,username,country,avatar_url,total_score,ultra_points,best_accuracy,songs_played,role,badge,level,created_at',
+      'id,username,country,avatar_url,total_score,ultra_points,best_accuracy,songs_played,role,badge,level,created_at,equipped_frame,equipped_title,name_color',
     achievement_leaderboard:
       'player_id,username,avatar_url,role,badge,level,achievement_count,last_unlock_at'
   };
@@ -253,6 +253,35 @@
 
       const nameEl = document.getElementById('profile-username');
       if (nameEl) nameEl.textContent = displayName;
+
+      // ---- kuşanılan kozmetikler (mağaza) ----
+      try {
+        const cos = (pub && (pub.equipped_frame || pub.equipped_title || pub.name_color || pub.equipped_banner))
+          ? pub : (glob || {});
+        if (window.FE_COS && cos) {
+          window.FE_COS.ready().then(function () {
+            if (cos.equipped_frame) window.FE_COS.wrapAvatar(avEl, cos.equipped_frame, true);
+            const c = window.FE_COS.nameColor(cos.name_color);
+            if (c && nameEl) nameEl.style.color = c;
+            const t = window.FE_COS.titleText(cos.equipped_title);
+            const oldChip = document.getElementById('profile-title-chip');
+            if (oldChip) oldChip.remove();
+            if (t && nameEl && nameEl.parentNode) {
+              const chip = document.createElement('span');
+              chip.id = 'profile-title-chip';
+              chip.className = 'fe-title-chip';
+              chip.textContent = t;
+              nameEl.parentNode.insertBefore(chip, nameEl.nextSibling);
+            }
+            const bg = window.FE_COS.bannerBg(cos.equipped_banner);
+            if (bg && !bannerFile && bannerEl) {
+              bannerEl.style.background = bg;
+              bannerEl.style.backgroundSize = 'auto';
+              bannerEl.classList.remove('is-empty');
+            }
+          });
+        }
+      } catch (e) {}
 
       const badgeEl = document.getElementById('profile-badge');
       if (badgeEl) {

@@ -122,7 +122,12 @@
     if (dec) el.setAttribute('data-dec', String(dec));
     var ob = ensureIO();
     if (!ob) { el.textContent = fmtNum(value, dec); return; }
-    ob.observe(el);
+    // Sayfa zaten ekrandaysa gözlemciyi beklemeden say (SPA geçişlerinde
+    // gözlemci geç tetiklenebiliyor).
+    var r = el.getBoundingClientRect();
+    var vis = r.width > 0 && r.height > 0 && r.top < window.innerHeight && r.bottom > 0;
+    if (vis) { counting.delete(el); runCount(el, value, dec); }
+    else { ob.observe(el); }
   };
 
   function initReveal() {

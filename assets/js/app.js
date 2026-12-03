@@ -2668,13 +2668,14 @@
         
         const updates = { country: newCountry };
         
-        if (newUsername !== currentUser.username) {
+        // Kullanıcı adı artık ücretli ve sunucu tarafında: 250 UP (app_config)
+        let usernameChanged = false;
+        if (newUsername && newUsername !== currentUser.username) {
           const chkR = await fetch(`${SB_URL}/rest/v1/rpc/check_username_available`, {
             method: 'POST',
             headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
             body: JSON.stringify({ username_input: newUsername })
           });
-          
           const available = await chkR.json();
           if (!available) {
             hint.textContent = 'Username is already taken.';
@@ -2683,9 +2684,38 @@
             saveBtn.innerHTML = 'SAVE CHANGES';
             return;
           }
-          
-          updates.username = newUsername;
-          updates.username_lower = newUsername.toLowerCase();
+
+          const tokU = await getValidToken();
+          const ur = await feFetch(`${SB_URL}/rest/v1/rpc/fe_change_username`, {
+            method: 'POST',
+            headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tokU },
+            body: JSON.stringify({ p_new: newUsername })
+          });
+          const uj = await ur.json().catch(() => ({}));
+          if (!uj || !uj.ok) {
+            const map = {
+              kisa: 'Kullanıcı adı en az 3 karakter olmalı.',
+              uzun: 'Kullanıcı adı en fazla 20 karakter olabilir.',
+              gecersiz_karakter: 'Sadece harf, rakam ve alt çizgi kullan.',
+              ayni: 'Bu zaten mevcut kullanıcı adın.',
+              alinmis: 'Bu kullanıcı adı alınmış.',
+              ayrilmis_isim: 'Bu isim ayrılmış.',
+              bekle: 'İsim değişikliği için ' + (uj.kalan_dk || 1) + ' dakika bekle (24 saatte bir).',
+              yetersiz_up: 'Yetersiz UP — isim değişikliği 250 UP. Eksik: ' + (uj.eksik || 0) + ' UP.',
+              no_auth: 'Oturum bulunamadı, tekrar giriş yap.'
+            };
+            const m = map[uj.reason] || 'Kullanıcı adı değiştirilemedi.';
+            hint.textContent = m;
+            hint.className = 'text-xs text-red-300 mt-1.5';
+            setProfileMsg(m, true);
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = 'SAVE CHANGES';
+            return;
+          }
+          usernameChanged = true;
+          currentUser.username = uj.username;
+          safeSet('peu_user', uj.username);
+          showToast('Kullanıcı adı değişti — ' + (uj.ucret || 250) + ' UP harcandı. Kalan: ' + uj.bakiye + ' UP', 'ok');
         }
         
       if (pendingAvatarFile && newAvatarFilename) {
@@ -2721,36 +2751,28 @@
         return;
       }
 
-      const r = await fetch(`${SB_URL}/rest/v1/profiles?id=eq.${uid}`, {
-        method: 'PATCH',
+      // profiles tablosunda UPDATE yetkisi yok — kaydetme RPC üzerinden yapılır.
+      const r = await feFetch(`${SB_URL}/rest/v1/rpc/fe_profile_save`, {
+        method: 'POST',
         headers: {
           'apikey': SB_KEY,
           'Content-Type': 'application/json',
-          'Prefer': 'return=representation',
           'Authorization': 'Bearer ' + token
         },
-        body: JSON.stringify(updates)
+        body: JSON.stringify({
+          p_country: updates.country || null,
+          p_avatar: (pendingAvatarFile && newAvatarFilename) ? newAvatarFilename : null,
+          p_banner: (pendingBannerFile && newBannerFilename) ? newBannerFilename : null,
+          p_clear_avatar: !!avatarToRemove,
+          p_clear_banner: !!bannerToRemove
+        })
       });
-        
+
         if (!r.ok) {
           const err = await r.json().catch(() => ({}));
-          const rawMsg = err.message || err.error || '';
-          
-          let friendly = 'Profile update failed.';
-          if (rawMsg.toLowerCase().includes('row-level security') || rawMsg.includes('RLS')) {
-            friendly = 'RLS error: Your profile row is blocked by security rules. Please run the latest banner_sql.sql (full version) in Supabase SQL Editor.';
-          } else if (rawMsg.toLowerCase().includes('bucket')) {
-            friendly = 'Storage error. Check Supabase Storage configuration.';
-          }
-          
-          console.error('Supabase PATCH error:', err);
-          throw new Error(friendly + ' ' + (rawMsg ? '(' + rawMsg + ')' : ''));
-        }
-        
-        // Update state
-        if (updates.username) {
-          currentUser.username = updates.username;
-          safeSet('peu_user', updates.username);
+          const rawMsg = err.message || err.error || ('HTTP ' + r.status);
+          console.error('fe_profile_save error:', err);
+          throw new Error('Profile update failed. ' + (rawMsg ? '(' + rawMsg + ')' : ''));
         }
         
         if (pendingAvatarFile && newAvatarFilename) {
@@ -3265,23 +3287,32 @@
     function lbAvatarHtml(p, size) {
       const init = escapeHtml((p.username || '?').substring(0, 2).toUpperCase());
       const id = lbPlayerId(p);
+      let inner;
       if (p.avatar_url && id) {
-        return `<img src="${escapeHtml(getAvatarUrl(id, p.avatar_url))}" alt="" loading="lazy"
-                     style="width:100%;height:100%;object-fit:cover"
-                     data-fb="${init}">`;
+        inner = `<img src="${escapeHtml(getAvatarUrl(id, p.avatar_url))}" alt="" loading="lazy"
+                      style="width:100%;height:100%;object-fit:cover"
+                      data-fb="${init}">`;
+      } else {
+        inner = init;
       }
-      return init;
+      // mağazadan kuşanılan çerçeve
+      if (p && p.equipped_frame) {
+        return `<span class="fe-av-ring fe-ring-${escapeHtml(p.equipped_frame)}" style="width:100%;height:100%">${inner}</span>`;
+      }
+      return inner;
     }
 
     function profileHref(username){
       if(!username) return '#/leaderboard';
       return '#/u/' + encodeURIComponent(username);
     }
-    function usernameLinkHtml(username, cls){
+    function usernameLinkHtml(username, cls, colorSlug){
       var safe = escapeHtml(username || 'Unknown');
       var href = profileHref(username);
+      var nc = (window.FE_COS && colorSlug) ? window.FE_COS.nameColor(colorSlug) : '';
       var c = cls || 'font-medium truncate hover:text-violet-300 hover:underline underline-offset-2 transition-colors';
-      return '<a href="' + href + '" class="' + c + '" title="View profile: ' + safe + '">' + safe + '</a>';
+      var st = nc ? ' style="color:' + nc + '"' : '';
+      return '<a href="' + href + '" class="' + c + '"' + st + ' title="View profile: ' + safe + '">' + safe + '</a>';
     }
 
     function renderPodium(data) {
@@ -3373,7 +3404,7 @@
               <a href="${profileHref(p.username)}" class="w-9 h-9 flex-shrink-0 rounded-2xl overflow-hidden bg-[#27253a] flex items-center justify-center text-sm font-extrabold border border-white/10 hover:border-violet-500/40 transition-colors">${lbAvatarHtml(p)}</a>
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 min-w-0">
-                  ${usernameLinkHtml(p.username)}
+                  ${usernameLinkHtml(p.username, null, p.name_color)}
                   ${isMe ? '<span class="text-[10px] font-bold text-violet-300 flex-shrink-0">YOU</span>' : ''}
                   ${badge}
                 </div>
@@ -3405,7 +3436,7 @@
               <a href="${profileHref(p.username)}" class="w-9 h-9 flex-shrink-0 rounded-2xl overflow-hidden bg-[#27253a] flex items-center justify-center text-sm font-extrabold border border-white/10 hover:border-violet-500/40 transition-colors">${lbAvatarHtml(p)}</a>
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
-                  ${usernameLinkHtml(p.username)}
+                  ${usernameLinkHtml(p.username, null, p.name_color)}
                   ${isMe ? '<span class="text-[10px] font-bold text-violet-300">YOU</span>' : ''}
                 </div>
                 <div class="sm:hidden lb-mobile-meta text-[11px] text-slate-400 mt-0.5">Lv.${p.level || 1}${tier.label ? ' · ' + tier.label : ''}</div>
@@ -3609,7 +3640,7 @@
 
         // Explicit columns on purpose: `select=*` would silently publish any
         // column someone adds to the view later (the view is readable by anon).
-        const LB_COLUMNS = 'id,username,country,avatar_url,total_score,ultra_points,best_accuracy,songs_played,role,badge,level,created_at';
+        const LB_COLUMNS = 'id,username,country,avatar_url,total_score,ultra_points,best_accuracy,songs_played,role,badge,level,created_at,equipped_frame,equipped_title,name_color';
         const r = await feFetch(`${SB_URL}/rest/v1/global_leaderboard?select=${LB_COLUMNS}`, { headers: lbHeaders(), signal: lbAbort.signal });
 
         if (!r.ok) {
@@ -4280,6 +4311,7 @@
       getBannerUrl: getBannerUrl,
       profileHref: profileHref,
       getToken: getToken,
+      getValidToken: getValidToken,
       safeGet: safeGet,
       // shared state
       profileRequested: '',

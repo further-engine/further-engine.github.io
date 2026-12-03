@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="assets/css/app.css?v=20261129a">
 <link rel="stylesheet" href="assets/css/icons.css?v=20261203e">
 <link rel="stylesheet" href="assets/css/sniro.css?v=20261130c">
-<link rel="stylesheet" href="assets/css/fe26.css?v=20261203f">
+<link rel="stylesheet" href="assets/css/fe26.css?v=20261203g">
 <script src="assets/js/theme.js?v=20261130a"></script>
 <style>
   /* hide mobile toggle on desktop, show on narrow */
@@ -68,6 +68,7 @@
       <a href="#/download" data-nav="download">Download</a>
       <a href="#/modpacks" data-nav="modpacks">Modpacks</a>
       <a href="#/leaderboard" data-nav="online">Leaderboard</a>
+      <a href="#/shop" data-nav="shop">Shop</a>
       <a href="#/faq" data-nav="faq">FAQ</a>
       <a href="#/credits" data-nav="credits">Credits</a>
       <a href="#/settings" id="nav-settings" class="hidden" data-nav="settings">Settings</a>
@@ -94,6 +95,7 @@
     <a href="#/download" data-nav="download" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-download w-5 text-violet-300"></i> DOWNLOAD</a>
     <a href="#/modpacks" data-nav="modpacks" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-cubes w-5 text-violet-300"></i> MODPACKS</a>
     <a href="#/leaderboard" data-nav="online" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-trophy w-5 text-violet-300"></i> LEADERBOARD</a>
+    <a href="#/shop" data-nav="shop" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-palette w-5 text-violet-300"></i> SHOP</a>
     <a href="#/faq" data-nav="faq" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-circle-question w-5 text-violet-300"></i> FAQ</a>
     <a href="#/credits" data-nav="credits" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] flex items-center gap-3" style="font-family:'VCR OSD Mono', monospace; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-users w-5 text-violet-300"></i> CREDITS</a>
     <a href="#/settings" id="nav-settings-mobile" data-nav="settings" data-act="close-mobile-nav" class="py-3 px-2 text-[15px] hidden items-center gap-3" style="font-family:'VCR OSD Mono', monospace; color:#c4b5fd; border-bottom:1px solid rgba(255,255,255,.06)"><i class="fa-solid fa-shield-halved w-5"></i> ADMIN</a>
@@ -347,7 +349,7 @@
           <input id="ps-username" type="text" maxlength="20" placeholder="username" class="clean-input flex-1 rounded-xl px-4 py-2.5 text-sm" data-input="username">
           <button type="button" data-act="check-username" aria-label="Check username availability" class="px-4 flex-shrink-0 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center text-sm"><i class="fa-solid fa-magnifying-glass"></i></button>
         </div>
-        <div id="ps-username-hint" class="text-xs text-slate-400 mt-1.5" style="font-family:Inter,sans-serif">Min 4 characters — letters, numbers, underscores only</div>
+        <div id="ps-username-hint" class="text-xs text-slate-400 mt-1.5" style="font-family:Inter,sans-serif">Min 4 characters — letters, numbers, underscores only · <b style="color:#c084fc">name change costs 250 UP</b> (once per 24h)</div>
       </div>
       <div class="mt-4">
         <label class="text-xs font-semibold text-slate-400 tracking-wider mb-1.5 block">COUNTRY</label>
@@ -716,6 +718,37 @@
   </div>
 
   <!-- ========== FAQ ========== -->
+  <!-- SHOP -->
+  <div id="page-shop" class="page">
+    <div class="RoundedContents">
+      <div class="Item">
+        <div class="fe-sec-head">
+          <span class="fe-sec-num">04</span>
+          <div>
+            <h2 class="fe-sec-title">Cosmetics shop</h2>
+            <p class="fe-sec-sub">Spend Ultra Points on frames, banners, titles and name colours. Everything here is cosmetic — no gameplay advantage, ever.</p>
+          </div>
+        </div>
+
+        <div class="fe-shop-bar">
+          <div class="fe-shop-bal"><span>BALANCE</span><b id="shop-balance">—</b><i>UP</i></div>
+          <div class="fe-shop-tabs" role="tablist" aria-label="Shop categories">
+            <button type="button" class="fe-shop-tab is-on" data-cat="frame" role="tab">Frames</button>
+            <button type="button" class="fe-shop-tab" data-cat="banner" role="tab">Banners</button>
+            <button type="button" class="fe-shop-tab" data-cat="title" role="tab">Titles</button>
+            <button type="button" class="fe-shop-tab" data-cat="name_color" role="tab">Name colours</button>
+          </div>
+          <span class="fe-shop-owned" id="shop-owned">—</span>
+        </div>
+
+        <div id="shop-note" class="fe-shop-note"></div>
+        <div id="shop-grid" class="fe-shop-grid"></div>
+
+        <p class="fe-shop-fine">Frames appear everywhere your avatar does — profile, leaderboard and the home strip. Renaming your account costs <b>250 UP</b> (once per 24 hours).</p>
+      </div>
+    </div>
+  </div>
+
   <div id="page-faq" class="page">
     <div class="RoundedContents">
       <div class="Item">
@@ -1200,13 +1233,14 @@
 
 <script src="assets/js/releases.js?v=20261129a" defer></script>
 <script src="assets/js/fe-config.js?v=20261202a"></script>
-<script src="assets/js/app.js?v=20261203f" defer></script>
+<script src="assets/js/app.js?v=20261203g" defer></script>
 <script src="assets/js/modpacks.js?v=20261129a" defer></script>
 <script src="assets/js/admin.js?v=20261130b" defer></script>
-<script src="assets/js/profile.js?v=20261129a" defer></script>
-<script src="assets/js/router.js?v=20261203a" defer></script>
+<script src="assets/js/profile.js?v=20261203g" defer></script>
+<script src="assets/js/router.js?v=20261203g" defer></script>
 <script src="assets/js/motion.js?v=20261203f" defer></script>
 <script src="assets/js/ux.js?v=20261129a" defer></script>
+<script src="assets/js/shop.js?v=20261203g" defer></script>
 <script src="assets/js/actions.js?v=20261203a" defer></script>
 </body>
 </html>
