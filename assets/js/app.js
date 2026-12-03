@@ -1163,11 +1163,15 @@
     // ---- 2FA aç/kapat ----
     function twofaToggle() {
       if (!stToken()) { showToast('Önce giriş yap.', 'err'); return; }
+      if (!stData) { settingsLoad(true); showToast('Ayarlar yükleniyor — bir saniye sonra tekrar bas.', 'info'); return; }
       var mode = (stData && stData.twofa) ? 'disable' : 'enable';
       // oturum doğrulanmamışsa önce onu doğrula
       if (stData && stData.twofa && stData.oturum_dogrulandi === false) mode = 'verify';
 
-      var call = mode === 'disable' ? 'fe_2fa_disable_start' : 'fe_2fa_login_start';
+      // Her modun kendi RPC'si var: açmak için enable_start, kapatmak için
+      // disable_start, oturum doğrulamak için login_start.
+      var modes = { enable: 'fe_2fa_enable_start', disable: 'fe_2fa_disable_start', verify: 'fe_2fa_login_start' };
+      var call = modes[mode] || 'fe_2fa_login_start';
       stMsg('st-2fa-msg', 'Kod gönderiliyor…', true);
       stRpc(call).then(function (r) {
         if (r && r.gerekmiyor) { stMsg('st-2fa-msg', 'Bu hesap için doğrulama gerekmiyor.', false); return; }
@@ -1180,7 +1184,13 @@
         stMsg('st-2fa-msg', '', true);
         var inp = document.getElementById('st-2fa-code');
         if (inp) { inp.value = ''; inp.focus(); }
-      }).catch(function (e) { stMsg('st-2fa-msg', e.message === 'twofa_required' ? ST_ERR.twofa_required : ('Kod gönderilemedi: ' + e.message), false); });
+        try { if (box && box.scrollIntoView) box.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+        showToast((r.hedef || 'E-posta adresine') + ' kodu gönderildi.', 'ok');
+      }).catch(function (e) {
+        var m = e.message === 'twofa_required' ? ST_ERR.twofa_required : ('Kod gönderilemedi: ' + e.message);
+        stMsg('st-2fa-msg', m, false);
+        showToast(m, 'err');
+      });
     }
 
     function twofaConfirm() {
